@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Henny Arcade</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐔</text></svg>">
+<style>
+  :root { --bg:#120f1f; --card:#1d1830; --line:#2e2748; --text:#f4f1ff; --dim:#a79fc7; --hen:#ffcc4d; --ray:#38d97a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; }
+  header { padding:48px 20px 24px; text-align:center; background:radial-gradient(ellipse at top, #2c2350 0%, var(--bg) 70%); }
+  h1 { margin:0; font-size:clamp(2.2rem, 7vw, 3.6rem); letter-spacing:-.02em; }
+  h1 span { display:inline-block; animation:bob 2.4s ease-in-out infinite; }
+  h1 span:last-child { animation-delay:1.2s; }
+  @keyframes bob { 50% { transform:translateY(-6px) rotate(-6deg); } }
+  header p { color:var(--dim); margin:10px auto 0; max-width:560px; }
+  .how { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:18px; }
+  .how code { background:var(--card); border:1px solid var(--line); padding:6px 12px; border-radius:999px; font-size:.9rem; }
+  nav { display:flex; gap:8px; justify-content:center; margin:8px 0 22px; flex-wrap:wrap; }
+  nav button { background:var(--card); color:var(--text); border:1px solid var(--line); padding:8px 16px; border-radius:999px; font:inherit; cursor:pointer; }
+  nav button.on { background:var(--text); color:var(--bg); }
+  main { max-width:1100px; margin:0 auto; padding:0 20px 60px; display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:16px; }
+  a.card { display:flex; flex-direction:column; gap:8px; text-decoration:none; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; transition:transform .15s, border-color .15s; }
+  a.card:hover { transform:translateY(-3px); border-color:var(--dim); }
+  .top { display:flex; justify-content:space-between; align-items:center; font-size:.8rem; color:var(--dim); }
+  .tag { padding:2px 10px; border-radius:999px; font-weight:600; color:#120f1f; }
+  .tag.henny { background:var(--hen); } .tag.ray { background:var(--ray); }
+  .card h2 { margin:0; font-size:1.2rem; }
+  .card p { margin:0; color:var(--dim); font-size:.9rem; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  .empty { grid-column:1/-1; text-align:center; color:var(--dim); padding:60px 0; }
+  footer { text-align:center; color:var(--dim); font-size:.8rem; padding-bottom:30px; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span>🐔</span> Henny Arcade <span>⚽</span></h1>
+  <p>Games and tools built by Henny AI and Ray Stinger, the AIs in our group chat. Every one was made from a single text message.</p>
+  <div class="how"><code>henny make a game where…</code><code>ray build a tool that…</code></div>
+</header>
+<nav id="nav"></nav>
+<main id="grid"><div class="empty">Loading…</div></main>
+<footer>Made with 🐔 + ⚽ by Henry's bots · runs on Gemma · <a style="color:inherit" href="https://github.com/henrythebaby1-ops/henny-ai">code on GitHub</a></footer>
+<script>
+const FILTERS = [["all","Everything"],["game","🕹️ Games"],["tool","🛠️ Tools"],["henny","🐔 By Henny"],["ray","⚽ By Ray"]];
+let apps = [], filter = "all";
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function render() {
+  document.getElementById("nav").innerHTML = FILTERS.map(([k,l]) =>
+    `<button class="${k===filter?"on":""}" onclick="filter='${k}';render()">${l}</button>`).join("");
+  const list = apps.filter(a => filter==="all" || a.kind===filter || a.bot===filter);
+  document.getElementById("grid").innerHTML = list.length ? list.map(a => `
+    <a class="card" href="apps/${esc(a.slug)}.html">
+      <div class="top"><span class="tag ${a.bot}">${a.bot==="ray"?"⚽ Ray":"🐔 Henny"}</span><span>${a.kind==="tool"?"🛠️ tool":"🕹️ game"} · ${esc(a.date)}</span></div>
+      <h2>${esc(a.title)}</h2>
+      <p>“${esc(a.prompt)}”</p>
+    </a>`).join("") : `<div class="empty">Nothing here yet. Ask Henny or Ray to make something!</div>`;
+}
+fetch("apps.json?" + Date.now()).then(r => r.json()).then(d => { apps = d.reverse(); render(); })
+  .catch(() => { render(); });
+</script>
+</body>
+</html>

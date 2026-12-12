@@ -1,0 +1,10 @@
+[
+ {
+  "slug": "penalty-panic",
+  "title": "⚽ Penalty Panic! 🥅",
+  "kind": "game",
+  "bot": "ray",
+  "prompt": "a soccer penalty shootout game: tap where to shoot, the goalie dives, best of 5",
+  "date": "Dec 11, 2026"
+ }
+]

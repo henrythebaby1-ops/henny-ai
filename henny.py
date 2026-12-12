@@ -575,8 +575,8 @@ def make_code(chat_guid, who, request, dry, mark=BOT_MARK):
 
 
 # ---------------------------------------------------------------- Henny Arcade (games & tools website)
-SITE_DIR = os.path.join(HERE, "arcade-site")
-SITE_URL = _cfg.get("arcade_url", "https://henrythebaby1-ops.github.io/henny-arcade/")
+SITE_DIR = os.path.join(HERE, "docs")      # the arcade lives in this repo's docs/ folder (GitHub Pages)
+SITE_URL = _cfg.get("arcade_url", "https://henrythebaby1-ops.github.io/henny-ai/")
 _site_lock = threading.Lock()
 BUILD_WORDS = r"(?:game|tool|app|website|site|web\s*page|page|calculator|quiz|timer|stopwatch|tracker|planner|generator|converter|simulator|clicker|counter|scoreboard|soundboard|drawing pad|flashcards?|dice|spinner|randomizer|checklist|to-?do list)"
 BUILD_ASK = re.compile(r"^(?:please\s+|can you\s+|could you\s+)?(?:make|build|create|code up|design|program|invent)\s+(?:me\s+|us\s+)?(.{0,60}?\b" + BUILD_WORDS + r"\b.*)$", re.I | re.S)
@@ -611,9 +611,12 @@ def publish_app(html, title, kind, bot, prompt):
                      "prompt": prompt[:200], "date": time.strftime("%b %-d, %Y")})
         json.dump(apps, open(idx, "w"), indent=1, ensure_ascii=False)
         git = lambda *a: subprocess.run(["git", "-C", SITE_DIR, *a], capture_output=True, text=True)
-        git("add", "-A")
-        git("commit", "-m", f"{bot}: {title}")
+        git("add", "--", ".")                          # only the website folder, never the rest of the repo
+        git("commit", "-q", "-m", f"🕹️ {bot} made {title}", "--", ".")
         r = git("push", "-q")
+        if r.returncode != 0:                          # someone pushed first: catch up and retry
+            git("pull", "-q", "--rebase")
+            r = git("push", "-q")
         if r.returncode != 0:
             raise RuntimeError("couldn't upload to GitHub: " + r.stderr.strip()[-200:])
     return SITE_URL + "apps/" + slug + ".html"

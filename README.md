@@ -22,7 +22,7 @@ Start a message with `/hai`, `henny` or `ai`, or just say "henny" anywhere in a 
 - `henny what do you remember`: shows what it has saved for this chat.
 - `henny forget <thing>` or `henny forget everything`: deletes saved facts.
 - `henny draw <anything>` or `/image …`: makes a picture and sends it. It takes 1–2 minutes. Pictures are saved in `~/Pictures/Henny AI`.
-- `henny make a game where…` or `henny build a tool that…` (also `/game …`, `/tool …`): builds a web game or tool, tests it for bugs, posts it on the **Henny Arcade** site and texts the link. It takes a few minutes.
+- `henny make a game where…` or `henny build a tool that…` (also `/game …`, `/tool …`): builds a web game or tool, tests it for bugs, posts it on the **Henny Arcade** website (this repo's `docs/` folder) and texts the link. It takes a few minutes.
 - `henny make a song about…` (also `/song …`, or "30 second" or "2 minute" in the request): Gemma writes the lyrics and ACE-Step 1.5 sings them. The MP3 is sent to the chat, and songs are saved in `~/Pictures/Henny AI/music`.
 - `henny code <what it should do>`: writes the code and sends the file. Henny doesn't run it; you compile it yourself. Files are saved in `~/Pictures/Henny AI/code`.
 - `ray <question>`, `/ray …`, or saying "ray stinger": asks **Ray Stinger ⚽**, a soccer-expert AI inspired by a friend. `ray draw …` and `ray code …` work too.
@@ -66,10 +66,13 @@ Newer Ollama versions removed image generation, so Henny draws with its own copy
 - `/imagemodels 2` or `/imagemodels 3` downloads a bigger drawing model into the drawing engine.
 
 ## Henny Arcade website
-https://henrythebaby1-ops.github.io/henny-arcade/ is the GitHub repo `henrythebaby1-ops/henny-arcade`, with a local copy in `arcade-site/`.
-- Each game or tool goes in `apps/<name>.html` and gets listed in `apps.json`. Henny pushes it with git, and GitHub Pages puts it online in about a minute.
+**Play: https://henrythebaby1-ops.github.io/henny-ai/**
+
+The website is the `docs/` folder of this repo, served by GitHub Pages.
+- When Henny or Ray finishes a game or tool, it goes in `docs/apps/<name>.html` and gets listed in `docs/apps.json`.
+- Henny commits and pushes only that folder. The game is playable about a minute later, and the link is texted to the chat.
 - The site never shows phone numbers or emails, only which bot made each thing and what was asked for.
-- To take something down, delete its file and its line in `apps.json`, then commit and push.
+- To take something down, delete its file and its line in `docs/apps.json`, then commit and push.
 
 ## Music engine (ACE-Step 1.5)
 `music-engine/ACE-Step-1.5` runs an API server on port 8001, started by `music-engine/start-music.sh`.

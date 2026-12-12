@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>⚽ Penalty Panic! 🥅</title>
+    <style>
+        body {
+            font-family: 'Arial Black', sans-serif;
+            background: linear-gradient(135deg, #004d99, #2a9d8f);
+            color: white;
+            text-align: center;
+            padding: 10px;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+        }
+        #game-container {
+            background-color: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            width: 100%;
+            max-width: 500px;
+            margin-top: 10px;
+        }
+        h1 {
+            color: #ffeb3b;
+            font-size: 1.8em;
+            margin-bottom: 5px;
+        }
+        #instructions {
+            font-size: 0.9em;
+            margin-bottom: 15px;
+            color: #c8e6c9;
+        }
+        #game-area {
+            position: relative;
+            width: 100%;
+            height: 250px;
+            background-color: #1e8449; /* Pitch color */
+            border: 5px solid #f1c40f;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            cursor: crosshair;
+            overflow: hidden;
+        }
+        #ball {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background-color: #f39c12;
+            border-radius: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            transition: all 0.5s ease-out;
+        }
+        #goalie {
+            position: absolute;
+            width: 60px;
+            height: 80px;
+            background-color: #3498db; /* Goalie uniform */
+            border-radius: 10px 10px 0 0;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            transition: transform 0.3s ease-in-out;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+        .dive-left { transform: translate(-150%, -50%) rotate(10deg); }
+        .dive-right { transform: translate(150%, -50%) rotate(-10deg); }
+
+        .score-board {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+            padding: 10px;
+            background-color: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+        }
+        button {
+            padding: 12px 25px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin: 5px;
+        }
+        #shootButton {
+            background-color: #e74c3c;
+            color: white;
+        }
+        #shootButton:hover { background-color: #c0392b; }
+        #restartButton {
+            background-color: #2ecc71;
+            color: white;
+        }
+        #restartButton:hover { background-color: #27ae60; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <h1>⚽ Penalty Panic! 🥅</h1>
+        <p id="instructions">Tap or click on the goal area to shoot! Best of 5 rounds.</p>
+
+        <div class="score-board">
+            <div>Player: <span id="playerScore">0</span></div>
+            <div>AI (Ray Stinger): <span id="aiScore">0</span></div>
+            <div>Round: <span id="roundNum">1</span>/5</div>
+        </div>
+
+        <div id="game-area">
+            <div id="ball"></div>
+            <div id="goalie">🧤</div>
+        </div>
+
+        <div id="controls">
+            <button id="shootButton">Shoot!</button>
+            <button id="restartButton" class="hidden">Play Again</button>
+        </div>
+
+        <div id="message" style="margin-top: 15px; font-size: 1.3em; min-height: 30px;">Ready to kick?</div>
+    </div>
+
+    <script>
+        const gameArea = document.getElementById('game-area');
+        const ball = document.getElementById('ball');
+        const goalie = document.getElementById('goalie');
+        const shootButton = document.getElementById('shootButton');
+        const restartButton = document.getElementById('restartButton');
+        const playerScoreEl = document.getElementById('playerScore');
+        const aiScoreEl = document.getElementById('aiScore');
+        const roundNumEl = document.getElementById('roundNum');
+        const messageEl = document.getElementById('message');
+
+        let playerScore = 0;
+        let aiScore = 0;
+        let round = 1;
+        const MAX_ROUNDS = 5;
+        let isShooting = false;
+        let animationFrameId;
+
+        function updateScoreboard() {
+            playerScoreEl.textContent = playerScore;
+            aiScoreEl.textContent = aiScore;
+            roundNumEl.textContent = `${round}/${MAX_ROUNDS}`;
+        }
+
+        function resetGame() {
+            playerScore = 0;
+            aiScore = 0;
+            round = 1;
+            isShooting = false;
+            updateScoreboard();
+            messageEl.textContent = "Ready to kick? Tap to shoot!";
+            shootButton.disabled = false;
+            shootButton.textContent = "Shoot!";
+            restartButton.classList.add('hidden');
+            ball.style.transition = 'none';
+            ball.style.left = '50%';
+            ball.style.top = '50%';
+            goalie.className = ''; // Clear dive classes
+            gameArea.style.cursor = 'crosshair';
+        }
+
+        function endGame() {
+            isShooting = false;
+            shootButton.disabled = true;
+            shootButton.textContent = "Game Over";
+            restartButton.classList.remove('hidden');
+            gameArea.style.cursor = 'default';
+
+            let resultMsg = "";
+            if (playerScore > aiScore) {
+                resultMsg = `🏆 VICTORY! You beat Ray Stinger! Final Score: ${playerScore} - ${aiScore}`;
+            } else if (aiScore > playerScore) {
+                resultMsg = `😭 DEFEAT! Ray Stinger scored more! Final Score: ${playerScore} - ${aiScore}`;
+            } else {
+                resultMsg = `🤝 DRAW! A tough match! Final Score: ${playerScore} - ${aiScore}`;
+            }
+            messageEl.textContent = resultMsg;
+        }
+
+        function handleShoot(event) {
+            if (isShooting || round > MAX_ROUNDS) return;
+
+            isShooting = true;
+            shootButton.disabled = true;
+            messageEl.textContent = "Kicking... Watch the dive!";
+            gameArea.style.cursor = 'wait';
+
+            // 1. Determine shot target (relative to gameArea)
+            let targetX, targetY;
+            if (event.clientX !== undefined) { // Mouse click
+                const rect = gameArea.getBoundingClientRect();
+                targetX = event.clientX - rect.left;
+                targetY = event.clientY - rect.top;
+            } else { // Touch event
+                const rect = gameArea.getBoundingClientRect();
+                targetX = event.touches[0].clientX - rect.left;
+                targetY = event.touches[0].clientY - rect.top;
+            }
+
+            // Normalize coordinates (0 to 100%)
+            const areaWidth = gameArea.clientWidth;
+            const areaHeight = gameArea.clientHeight;
+            const normalizedX = (targetX / areaWidth) * 100;
+            const normalizedY = (targetY / areaHeight) * 100;
+
+            // 2. Animate Ball Shot
+            ball.style.transition = 'transform 0.6s ease-out, left 0.6s ease-out, top 0.6s ease-out';
+            ball.style.left = `${normalizedX}%`;
+            ball.style.top = `${normalizedY}%`;
+
+            // 3. AI Goalie Dive Logic (Randomized)
+            const diveLeft = Math.random() < 0.5;
+            goalie.className = ''; // Reset classes
+            if (diveLeft) {
+                goalie.classList.add('dive-left');
+            } else {
+                goalie.classList.add('dive-right');
+            }
+
+            // 4. Determine Outcome after animation delay
+            setTimeout(() => {
+                let scored = false;
+                let goalieHit = false;
+
+                // Simple scoring logic: If the ball lands near the goalie's expected dive path, it's a save.
+                // We simplify this by checking if the shot was aimed near the center line (where the goalie usually is)
+                // and if the goalie dove in the opposite direction of the shot's center.
+
+                const ballCenterX = normalizedX;
+                const ballCenterY = normalizedY;
+
+                // Check if the shot was aimed towards the center 30% of the goal width
+                const isCenterShot = ballCenterX > 30 && ballCenterX < 70;
+
+                if (isCenterShot) {
+                    // If it's a center shot, the goalie has a chance to save
+                    if (diveLeft && ballCenterX < 50) { // Shot left, goalie dove left
+                        goalieHit = true;
+                    } else if (!diveLeft && ballCenterX > 50) { // Shot right, goalie dove right
+                        goalieHit = true;
+                    }
+                }
+
+                // If the shot was outside the center zone, it's usually a goal unless the dive was extreme.
+                if (!isCenterShot) {
+                    scored = true;
+                }
+
+                // Final determination: If not saved by the dive, it's a goal.
+                if (!goalieHit) {
+                    scored = true;
+                }
+
+                // Update scores
+                if (scored) {
+                    playerScore++;
+                    messageEl.textContent = "⚽ GOAL! Fantastic strike!";
+                } else {
+                    aiScore++;
+                    messageEl.textContent = "🧤 SAVED! Ray Stinger is a wall!";
+                }
+
+                // Clean up animation state
+                ball.style.transition = 'none';
+                
+                // Prepare for next round
+                round++;
+                updateScoreboard();
+                isShooting = false;
+
+                if (round > MAX_ROUNDS) {
+                    endGame();
+                } else {
+                    messageEl.textContent = `Round ${round}. Ready for the next kick?`;
+                    shootButton.disabled = false;
+                    gameArea.style.cursor = 'crosshair';
+                    // Reset ball position visually for next round
+                    ball.style.left = '50%';
+                    ball.style.top = '50%';
+                }
+
+            }, 650); // Wait slightly longer than the transition time
+        }
+
+        // Event Listeners
+        shootButton.addEventListener('click', handleShoot);
+        restartButton.addEventListener('click', resetGame);
+
+        // Handle clicks/touches on the game area itself
+        gameArea.addEventListener('click', (e) => {
+            if (!isShooting && round <= MAX_ROUNDS) {
+                handleShoot(e);
+            }
+        });
+        gameArea.addEventListener('touchstart', (e) => {
+            e.preventDefault(); // Prevent scrolling on touch
+            if (!isShooting && round <= MAX_ROUNDS) {
+                handleShoot(e);
+            }
+        }, { passive: false });
+
+
+        // Initialize
+        resetGame();
+    </script>
+
+<a href="../" style="position:fixed;right:10px;bottom:10px;z-index:99999;font:600 12px system-ui;background:#120f1f;color:#fff;padding:6px 10px;border-radius:999px;text-decoration:none;opacity:.85">⚽ made by Ray Stinger · arcade</a>
+</body>
+</html>
