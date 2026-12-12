@@ -12,5 +12,12 @@
   "bot": "ray",
   "prompt": "messi doing a banana kick",
   "date": "Dec 11, 2026"
+ },
+ {
+  "file": "images/20261211-162733-a-chicken.jpg",
+  "title": "a chicken",
+  "bot": "henny",
+  "prompt": "a chicken",
+  "date": "Dec 11, 2026"
  }
 ]
