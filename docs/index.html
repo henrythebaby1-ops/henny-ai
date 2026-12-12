@@ -9,55 +9,143 @@
   :root { --bg:#120f1f; --card:#1d1830; --line:#2e2748; --text:#f4f1ff; --dim:#a79fc7; --hen:#ffcc4d; --ray:#38d97a; }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; }
-  header { padding:48px 20px 24px; text-align:center; background:radial-gradient(ellipse at top, #2c2350 0%, var(--bg) 70%); }
+  header { padding:44px 20px 18px; text-align:center; background:radial-gradient(ellipse at top, #2c2350 0%, var(--bg) 70%); }
   h1 { margin:0; font-size:clamp(2.2rem, 7vw, 3.6rem); letter-spacing:-.02em; }
   h1 span { display:inline-block; animation:bob 2.4s ease-in-out infinite; }
   h1 span:last-child { animation-delay:1.2s; }
   @keyframes bob { 50% { transform:translateY(-6px) rotate(-6deg); } }
-  header p { color:var(--dim); margin:10px auto 0; max-width:560px; }
-  .how { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:18px; }
-  .how code { background:var(--card); border:1px solid var(--line); padding:6px 12px; border-radius:999px; font-size:.9rem; }
-  nav { display:flex; gap:8px; justify-content:center; margin:8px 0 22px; flex-wrap:wrap; }
-  nav button { background:var(--card); color:var(--text); border:1px solid var(--line); padding:8px 16px; border-radius:999px; font:inherit; cursor:pointer; }
-  nav button.on { background:var(--text); color:var(--bg); }
-  main { max-width:1100px; margin:0 auto; padding:0 20px 60px; display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:16px; }
-  a.card { display:flex; flex-direction:column; gap:8px; text-decoration:none; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; transition:transform .15s, border-color .15s; }
+  header p { color:var(--dim); margin:10px auto 0; max-width:580px; }
+  .how { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:16px; }
+  .how code { background:var(--card); border:1px solid var(--line); padding:5px 12px; border-radius:999px; font-size:.85rem; }
+
+  .tabs { position:sticky; top:0; z-index:5; display:flex; justify-content:center; gap:6px; padding:12px 10px;
+          background:rgba(18,15,31,.92); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); }
+  .tabs a { color:var(--dim); text-decoration:none; padding:9px 18px; border-radius:999px; font-weight:600; }
+  .tabs a.on { background:var(--text); color:var(--bg); }
+  .tabs .n { opacity:.6; font-weight:500; margin-left:4px; font-size:.85em; }
+
+  nav.filters { display:flex; gap:8px; justify-content:center; margin:18px 0; flex-wrap:wrap; }
+  nav.filters button { background:var(--card); color:var(--text); border:1px solid var(--line); padding:7px 15px; border-radius:999px; font:inherit; font-size:.9rem; cursor:pointer; }
+  nav.filters button.on { background:var(--text); color:var(--bg); }
+
+  section { display:none; max-width:1100px; margin:0 auto; padding:0 20px 60px; }
+  section.on { display:block; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:16px; }
+  .card { display:flex; flex-direction:column; gap:8px; text-decoration:none; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; transition:transform .15s, border-color .15s; }
   a.card:hover { transform:translateY(-3px); border-color:var(--dim); }
-  .top { display:flex; justify-content:space-between; align-items:center; font-size:.8rem; color:var(--dim); }
-  .tag { padding:2px 10px; border-radius:999px; font-weight:600; color:#120f1f; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:.8rem; color:var(--dim); }
+  .tag { padding:2px 10px; border-radius:999px; font-weight:600; color:#120f1f; white-space:nowrap; }
   .tag.henny { background:var(--hen); } .tag.ray { background:var(--ray); }
-  .card h2 { margin:0; font-size:1.2rem; }
+  .card h2 { margin:0; font-size:1.15rem; }
   .card p { margin:0; color:var(--dim); font-size:.9rem; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
-  .empty { grid-column:1/-1; text-align:center; color:var(--dim); padding:60px 0; }
+  .updated { font-size:.78rem; color:var(--hen); }
+
+  .pics { columns:4 220px; column-gap:14px; margin-top:18px; }
+  .pic { break-inside:avoid; margin:0 0 14px; background:var(--card); border:1px solid var(--line); border-radius:16px; overflow:hidden; cursor:zoom-in; }
+  .pic img { display:block; width:100%; height:auto; }
+  .pic figcaption { padding:10px 12px; font-size:.85rem; color:var(--dim); display:flex; justify-content:space-between; gap:8px; align-items:center; }
+  .pic figcaption span:first-child { color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+  .songs { display:grid; gap:14px; margin-top:18px; }
+  .song { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px 18px; display:grid; gap:10px; }
+  .song h2 { margin:0; font-size:1.15rem; }
+  .song .style { color:var(--dim); font-size:.85rem; }
+  .song audio { width:100%; }
+  .song details summary { cursor:pointer; color:var(--dim); font-size:.85rem; }
+  .song pre { white-space:pre-wrap; font:inherit; font-size:.9rem; margin:8px 0 0; color:var(--text); }
+
+  .empty { text-align:center; color:var(--dim); padding:60px 0; }
+  .lightbox { position:fixed; inset:0; background:rgba(0,0,0,.88); display:none; align-items:center; justify-content:center; flex-direction:column; gap:12px; padding:20px; z-index:20; cursor:zoom-out; }
+  .lightbox.on { display:flex; }
+  .lightbox img { max-width:100%; max-height:82vh; border-radius:12px; }
+  .lightbox p { color:#fff; margin:0; text-align:center; }
   footer { text-align:center; color:var(--dim); font-size:.8rem; padding-bottom:30px; }
+  footer a { color:inherit; }
 </style>
 </head>
 <body>
 <header>
   <h1><span>🐔</span> Henny Arcade <span>⚽</span></h1>
-  <p>Games and tools built by Henny AI and Ray Stinger, the AIs in our group chat. Every one was made from a single text message.</p>
-  <div class="how"><code>henny make a game where…</code><code>ray build a tool that…</code></div>
+  <p>Games, tools, pictures and songs made by Henny AI and Ray Stinger, the AIs in our group chat. Every one came from a single text message.</p>
+  <div class="how"><code>henny make a game where…</code><code>ray draw…</code><code>henny make a song about…</code></div>
 </header>
-<nav id="nav"></nav>
-<main id="grid"><div class="empty">Loading…</div></main>
-<footer>Made with 🐔 + ⚽ by Henry's bots · runs on Gemma · <a style="color:inherit" href="https://github.com/henrythebaby1-ops/henny-ai">code on GitHub</a></footer>
+
+<div class="tabs" id="tabs">
+  <a href="#games" data-t="games">🕹️ Games &amp; Tools<span class="n" id="n-games"></span></a>
+  <a href="#pictures" data-t="pictures">🎨 Pictures<span class="n" id="n-pictures"></span></a>
+  <a href="#songs" data-t="songs">🎵 Songs<span class="n" id="n-songs"></span></a>
+</div>
+
+<section id="games">
+  <nav class="filters" id="filters"></nav>
+  <div class="grid" id="grid"><div class="empty">Loading…</div></div>
+</section>
+<section id="pictures"><div class="pics" id="pics"><div class="empty">Loading…</div></div></section>
+<section id="songs"><div class="songs" id="songlist"><div class="empty">Loading…</div></div></section>
+
+<div class="lightbox" id="lb" onclick="this.classList.remove('on')"><img id="lb-img" alt=""><p id="lb-cap"></p></div>
+<footer>Made with 🐔 + ⚽ by Henry's bots · runs on Gemma, FLUX and ACE-Step · <a href="https://github.com/henrythebaby1-ops/henny-ai">code on GitHub</a></footer>
+
 <script>
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const who = b => `<span class="tag ${b === "ray" ? "ray" : "henny"}">${b === "ray" ? "⚽ Ray" : "🐔 Henny"}</span>`;
+const load = f => fetch(f + "?" + Date.now()).then(r => r.ok ? r.json() : []).catch(() => []);
+let apps = [], images = [], songs = [], filter = "all";
+
 const FILTERS = [["all","Everything"],["game","🕹️ Games"],["tool","🛠️ Tools"],["henny","🐔 By Henny"],["ray","⚽ By Ray"]];
-let apps = [], filter = "all";
-const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function render() {
-  document.getElementById("nav").innerHTML = FILTERS.map(([k,l]) =>
-    `<button class="${k===filter?"on":""}" onclick="filter='${k}';render()">${l}</button>`).join("");
+function renderGames() {
+  document.getElementById("filters").innerHTML = FILTERS.map(([k,l]) =>
+    `<button class="${k===filter?"on":""}" onclick="filter='${k}';renderGames()">${l}</button>`).join("");
   const list = apps.filter(a => filter==="all" || a.kind===filter || a.bot===filter);
   document.getElementById("grid").innerHTML = list.length ? list.map(a => `
     <a class="card" href="apps/${esc(a.slug)}.html">
-      <div class="top"><span class="tag ${a.bot}">${a.bot==="ray"?"⚽ Ray":"🐔 Henny"}</span><span>${a.kind==="tool"?"🛠️ tool":"🕹️ game"} · ${esc(a.date)}</span></div>
+      <div class="top">${who(a.bot)}<span>${a.kind==="tool"?"🛠️ tool":"🕹️ game"} · ${esc(a.date)}</span></div>
       <h2>${esc(a.title)}</h2>
       <p>“${esc(a.prompt)}”</p>
-    </a>`).join("") : `<div class="empty">Nothing here yet. Ask Henny or Ray to make something!</div>`;
+      ${a.changes ? `<div class="updated">✨ updated ${a.changes.length}× · ${esc(a.updated || "")}</div>` : ""}
+    </a>`).join("") : `<div class="empty">No games yet. Text “henny make a game where…”</div>`;
 }
-fetch("apps.json?" + Date.now()).then(r => r.json()).then(d => { apps = d.reverse(); render(); })
-  .catch(() => { render(); });
+function renderPics() {
+  document.getElementById("pics").innerHTML = images.length ? images.map((p, i) => `
+    <figure class="pic" onclick="zoom(${i})">
+      <img loading="lazy" src="${esc(p.file)}" alt="${esc(p.title)}">
+      <figcaption><span>${esc(p.title)}</span>${who(p.bot)}</figcaption>
+    </figure>`).join("") : `<div class="empty">No pictures yet. Text “henny draw a…”</div>`;
+}
+function zoom(i) {
+  const p = images[i];
+  document.getElementById("lb-img").src = p.file;
+  document.getElementById("lb-cap").textContent = `“${p.prompt}” · ${p.bot === "ray" ? "Ray Stinger" : "Henny AI"} · ${p.date}`;
+  document.getElementById("lb").classList.add("on");
+}
+function renderSongs() {
+  document.getElementById("songlist").innerHTML = songs.length ? songs.map(s => `
+    <div class="song">
+      <div class="top">${who(s.bot)}<span>${s.seconds ? s.seconds + "s · " : ""}${esc(s.date)}</span></div>
+      <h2>🎵 ${esc(s.title)}</h2>
+      ${s.style ? `<div class="style">${esc(s.style)}</div>` : ""}
+      <audio controls preload="none" src="${esc(s.file)}"></audio>
+      ${s.lyrics && !/^\s*\[instrumental\]\s*$/i.test(s.lyrics) ? `<details><summary>Lyrics</summary><pre>${esc(s.lyrics)}</pre></details>` : ""}
+    </div>`).join("") : `<div class="empty">No songs yet. Text “henny make a song about…”</div>`;
+}
+function show() {
+  const t = (location.hash.slice(1) || "games");
+  const tab = ["games","pictures","songs"].includes(t) ? t : "games";
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id === tab));
+  document.querySelectorAll("#tabs a").forEach(a => a.classList.toggle("on", a.dataset.t === tab));
+}
+addEventListener("hashchange", show);
+document.querySelectorAll("#tabs a").forEach(a => a.addEventListener("click", e => {
+  e.preventDefault(); history.replaceState(null, "", a.getAttribute("href")); show();
+}));
+show();
+Promise.all([load("apps.json"), load("images.json"), load("songs.json")]).then(([a, i, s]) => {
+  apps = a.reverse(); images = i.reverse(); songs = s.reverse();
+  document.getElementById("n-games").textContent = apps.length || "";
+  document.getElementById("n-pictures").textContent = images.length || "";
+  document.getElementById("n-songs").textContent = songs.length || "";
+  renderGames(); renderPics(); renderSongs();
+});
 </script>
 </body>
 </html>
