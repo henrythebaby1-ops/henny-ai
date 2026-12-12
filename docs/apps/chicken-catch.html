@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>🐔 Chicken Catch!</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            height: 100vh;
+            margin: 0;
+            background-color: #f0f8ff;
+            color: #333;
+            overflow: hidden;
+        }
+        #game-container {
+            position: relative;
+            width: 90vw;
+            max-width: 400px;
+            height: 80vh;
+            background-color: #e6ffe6;
+            border: 8px solid #4CAF50;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            touch-action: none; /* Prevent default touch actions like scrolling */
+        }
+        #score-board {
+            width: 90vw;
+            max-width: 400px;
+            padding: 10px 0;
+            text-align: center;
+            font-size: 1.5em;
+            font-weight: bold;
+            background-color: #fff;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            box-shadow: 0 3px 5px rgba(0, 0, 0, 0.1);
+        }
+        .chicken {
+            position: absolute;
+            font-size: 30px;
+            cursor: pointer;
+            user-select: none;
+            transition: transform 0.05s linear;
+        }
+        #game-over-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            z-index: 100;
+            border-radius: 10px;
+            padding: 20px;
+        }
+        button {
+            padding: 12px 25px;
+            font-size: 1.2em;
+            margin-top: 20px;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.2s, transform 0.1s;
+            box-shadow: 0 4px #333;
+        }
+        #start-button, #restart-button {
+            background-color: #FFC107;
+            color: #333;
+            box-shadow: 0 4px #e0a800;
+        }
+        #start-button:active, #restart-button:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px #e0a800;
+        }
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="score-board">Score: <span id="score">0</span> | High Score: <span id="high-score">0</span></div>
+
+    <div id="game-container">
+        <div id="game-over-screen">
+            <h1 style="color: #D9534F;">🐔 Game Over! 🐔</h1>
+            <p>Your final score: <span id="final-score">0</span></p>
+            <p>You caught <span id="catch-count">0</span> chickens!</p>
+            <button id="restart-button">Play Again!</button>
+        </div>
+    </div>
+
+    <div style="margin-top: 20px;">
+        <button id="start-button">Start Catching!</button>
+    </div>
+
+    <script>
+        const gameContainer = document.getElementById('game-container');
+        const scoreDisplay = document.getElementById('score');
+        const highScoreDisplay = document.getElementById('high-score');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const finalScoreDisplay = document.getElementById('final-score');
+        const catchCountDisplay = document.getElementById('catch-count');
+        const startButton = document.getElementById('start-button');
+        const restartButton = document.getElementById('restart-button');
+
+        let score = 0;
+        let highScore = parseInt(localStorage.getItem('chickenHighScore') || 0);
+        let gameLoopId;
+        let chickenSpawnInterval;
+        let gameSpeed = 2; // Base speed
+        const gameContainerHeight = gameContainer.clientHeight;
+        const gameContainerWidth = gameContainer.clientWidth;
+        const CHICKEN_EMOJI = '🐔';
+        let chickens = [];
+
+        // Initialize High Score
+        highScoreDisplay.textContent = highScore;
+
+        function updateHighScore() {
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('chickenHighScore', highScore);
+                highScoreDisplay.textContent = highScore;
+            }
+        }
+
+        function startGame() {
+            score = 0;
+            gameSpeed = 2;
+            scoreDisplay.textContent = 0;
+            gameOverScreen.classList.add('hidden');
+            startButton.classList.add('hidden');
+            
+            // Clear existing chickens
+            chickens.forEach(c => c.element.remove());
+            chickens = [];
+
+            // Reset container state
+            gameContainer.querySelectorAll('.chicken').forEach(el => el.remove());
+
+            // Start game loops
+            gameLoopId = requestAnimationFrame(gameLoop);
+            chickenSpawnInterval = setInterval(spawnChicken, 1200); // Initial spawn rate
+        }
+
+        function endGame() {
+            cancelAnimationFrame(gameLoopId);
+            clearInterval(chickenSpawnInterval);
+            updateHighScore();
+
+            // Show Game Over Screen
+            finalScoreDisplay.textContent = score;
+            catchCountDisplay.textContent = score; // Score is also the catch count for simplicity
+            gameOverScreen.classList.remove('hidden');
+        }
+
+        function spawnChicken() {
+            const chickenElement = document.createElement('div');
+            chickenElement.className = 'chicken';
+            chickenElement.textContent = CHICKEN_EMOJI;
+            
+            // Random starting X position
+            const startX = Math.random() * (gameContainerWidth - 40);
+            
+            chickenElement.style.left = `${startX}px`;
+            chickenElement.style.top = '-30px'; // Start above the screen
+            
+            gameContainer.appendChild(chickenElement);
+
+            const newChicken = {
+                element: chickenElement,
+                x: startX,
+                y: -30,
+                speed: gameSpeed,
+                width: 40,
+                height: 30
+            };
+            chickens.push(newChicken);
+        }
+
+        function updateChickens() {
+            const containerRect = gameContainer.getBoundingClientRect();
+            const containerTop = containerRect.top;
+            const containerLeft = containerRect.left;
+
+            for (let i = chickens.length - 1; i >= 0; i--) {
+                const chicken = chickens[i];
+                
+                // Move chicken down
+                chicken.y += chicken.speed;
+                chicken.element.style.top = `${chicken.y}px`;
+
+                // Check if chicken hit the ground (Lost condition)
+                if (chicken.y > gameContainerHeight) {
+                    chicken.element.remove();
+                    chickens.splice(i, 1);
+                    endGame();
+                    return;
+                }
+
+                // Check for collision (Tap/Click)
+                const chickenRect = {
+                    left: chicken.x,
+                    top: chicken.y,
+                    right: chicken.x + chicken.width,
+                    bottom: chicken.y + chicken.height
+                };
+
+                const handleTap = (e) => {
+                    // Check if the tap coordinates are within the chicken bounds
+                    const clientX = e.clientX || e.touches[0].clientX;
+                    const clientY = e.clientY || e.touches[0].clientY;
+
+                    const containerBounds = gameContainer.getBoundingClientRect();
+                    
+                    const tapX = clientX - containerBounds.left;
+                    const tapY = clientY - containerBounds.top;
+
+                    if (tapX >= chickenRect.left && tapX <= chickenRect.right &&
+                        tapY >= chickenRect.top && tapY <= chickenRect.bottom) {
+                        
+                        // Successful catch!
+                        score++;
+                        scoreDisplay.textContent = score;
+                        
+                        // Visual feedback: make it disappear instantly
+                        chicken.element.style.opacity = '0';
+                        setTimeout(() => {
+                            chicken.element.remove();
+                            chickens.splice(i, 1);
+                        }, 100);
+
+                        // Increase speed slightly for challenge
+                        if (score % 5 === 0 && gameSpeed < 8) {
+                            gameSpeed += 0.5;
+                            // Speed up spawning slightly too
+                            clearInterval(chickenSpawnInterval);
+                            const newInterval = Math.max(300, 1200 - (gameSpeed * 50));
+                            chickenSpawnInterval = setInterval(spawnChicken, newInterval);
+                        }
+                    }
+                };
+
+                // Attach event listeners for tapping/clicking
+                chicken.element.onclick = handleTap;
+                chicken.element.ontouchstart = (e) => {
+                    e.preventDefault(); // Prevent scrolling/zooming on touch
+                    handleTap(e);
+                };
+            }
+        }
+
+        function gameLoop() {
+            updateChickens();
+            gameLoopId = requestAnimationFrame(gameLoop);
+        }
+
+        // --- Event Listeners ---
+        startButton.addEventListener('click', startGame);
+        restartButton.addEventListener('click', startGame);
+
+        // Initial setup message
+        window.onload = () => {
+            gameOverScreen.classList.remove('hidden');
+            finalScoreDisplay.textContent = 'Ready!';
+            catchCountDisplay.textContent = 'Tap Start!';
+            restartButton.textContent = 'Start Game';
+        };
+
+    </script>
+
+<a href="../" style="position:fixed;right:10px;bottom:10px;z-index:99999;font:600 12px system-ui;background:#120f1f;color:#fff;padding:6px 10px;border-radius:999px;text-decoration:none;opacity:.85">🐔 made by Henny AI · arcade</a>
+</body>
+</html>

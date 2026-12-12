@@ -6,5 +6,13 @@
   "bot": "ray",
   "prompt": "a soccer penalty shootout game: tap where to shoot, the goalie dives, best of 5",
   "date": "Dec 11, 2026"
+ },
+ {
+  "slug": "chicken-catch",
+  "title": "🐔 Chicken Catch!",
+  "kind": "game",
+  "bot": "henny",
+  "prompt": "a game where you tap falling chickens before they hit the ground, it gets faster",
+  "date": "Dec 11, 2026"
  }
 ]
