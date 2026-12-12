@@ -1,0 +1,17 @@
+# private: chats, memories, personal settings
+henny.log
+memory.json
+memory.json.tmp
+settings.json
+.needs-full-disk-access
+# downloaded engines and models (big; see README to set up)
+image-engine/
+music-engine/ACE-Step-1.5/
+music-engine/*.log
+# separate repo (henny-arcade)
+arcade-site/
+# build output
+Henny AI.app/
+app-src/HennyAI
+__pycache__/
+.DS_Store

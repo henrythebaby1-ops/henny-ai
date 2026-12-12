@@ -1,0 +1,13 @@
+{
+  "model": "gemma3:latest",
+  "owner_name": "Your Name",
+  "open_group_chats": [
+    "name of a group chat everyone can use"
+  ],
+  "always_remember": [
+    "Your Name made Henny AI and owns this account."
+  ],
+  "ray_inspired_by": "a friend who loves soccer",
+  "image_model": "x/flux2-klein:4b",
+  "arcade_url": "https://YOUR-GITHUB-NAME.github.io/henny-arcade/"
+}
