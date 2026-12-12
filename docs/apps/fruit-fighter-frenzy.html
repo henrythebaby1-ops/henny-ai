@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fruit Fighter Frenzy!</title>
+    <style>
+        body {
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            background-color: #f0f8ff;
+            color: #333;
+            text-align: center;
+            padding: 10px;
+            user-select: none;
+        }
+        #game-container {
+            max-width: 500px;
+            margin: 20px auto;
+            background: #ffffff;
+            border: 8px solid #ff6347;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        h1 {
+            color: #ff8c00;
+            font-size: 2.2em;
+        }
+        #instructions {
+            margin-bottom: 15px;
+            font-size: 1.1em;
+            color: #555;
+        }
+        #game-area {
+            height: 300px;
+            border: 3px dashed #3cb371;
+            background-color: #e0ffff;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        .fruit {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            line-height: 50px;
+            font-size: 40px;
+            cursor: pointer;
+            transition: transform 0.1s;
+            user-select: none;
+        }
+        .banana {
+            background-color: #fffacd;
+            border-radius: 50%;
+            border: 2px solid #daa520;
+        }
+        .apple {
+            background-color: #ff4500;
+            border-radius: 50%;
+            border: 2px solid #b22222;
+        }
+        .player-attack {
+            position: absolute;
+            width: 80px;
+            height: 30px;
+            background-color: rgba(255, 255, 0, 0.8);
+            border-radius: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+            bottom: 10px;
+            transition: opacity 0.1s;
+        }
+        #score-board {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+        button {
+            padding: 12px 25px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            margin: 5px;
+            transition: background-color 0.2s, transform 0.1s;
+            box-shadow: 0 4px #999;
+        }
+        #start-button {
+            background-color: #3cb371;
+            color: white;
+        }
+        #start-button:hover {
+            background-color: #2e8b57;
+            transform: translateY(1px);
+            box-shadow: 0 3px #6b8e23;
+        }
+        #restart-button {
+            background-color: #ff6347;
+            color: white;
+        }
+        #restart-button:hover {
+            background-color: #e9543c;
+            transform: translateY(1px);
+            box-shadow: 0 3px #c94e3a;
+        }
+        #game-over-screen {
+            display: none;
+            padding: 20px;
+            background: #fff3cd;
+            border: 3px solid #ffc107;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <h1>🍌🍎 Fruit Fighter Frenzy! 🍎🍌</h1>
+        <p id="instructions">Click or tap the fruit to smash it! Survive the onslaught!</p>
+
+        <div id="score-board">
+            <div>Score: <span id="score">0</span></div>
+            <div>High Score: <span id="high-score">0</span></div>
+        </div>
+
+        <div id="game-area">
+            <!-- Fruits will be injected here -->
+        </div>
+
+        <div id="game-over-screen">
+            <h2>GAME OVER! 💥</h2>
+            <p>Your final score: <span id="final-score">0</span></p>
+            <button id="restart-button">Play Again!</button>
+        </div>
+
+        <button id="start-button">Start Game!</button>
+    </div>
+
+    <script>
+        const gameArea = document.getElementById('game-area');
+        const scoreDisplay = document.getElementById('score');
+        const highScoreDisplay = document.getElementById('high-score');
+        const startButton = document.getElementById('start-button');
+        const restartButton = document.getElementById('restart-button');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const finalScoreDisplay = document.getElementById('final-score');
+
+        let score = 0;
+        let highScore = parseInt(localStorage.getItem('fruitHighScore')) || 0;
+        let gameInterval;
+        let fruitSpawnInterval;
+        let isGameRunning = false;
+        const GAME_SPEED = 1500; // Base spawn time in ms
+        const FRUIT_SPEED_MULTIPLIER = 0.01; // Controls how fast they fall
+
+        function updateHighScore() {
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('fruitHighScore', highScore);
+            }
+            highScoreDisplay.textContent = highScore;
+        }
+
+        function setupGame() {
+            score = 0;
+            scoreDisplay.textContent = score;
+            gameArea.innerHTML = '';
+            gameOverScreen.style.display = 'none';
+            startButton.style.display = 'block';
+            isGameRunning = false;
+            updateHighScore();
+        }
+
+        function startGame() {
+            if (isGameRunning) return;
+            score = 0;
+            scoreDisplay.textContent = score;
+            gameOverScreen.style.display = 'none';
+            startButton.style.display = 'none';
+            isGameRunning = true;
+
+            // Clear any existing fruits
+            gameArea.innerHTML = '';
+
+            // Start spawning fruits
+            fruitSpawnInterval = setInterval(spawnFruit, GAME_SPEED);
+
+            // Start the game loop (for collision/falling)
+            gameInterval = requestAnimationFrame(gameLoop);
+        }
+
+        function endGame() {
+            if (!isGameRunning) return;
+            isGameRunning = false;
+            clearInterval(fruitSpawnInterval);
+            cancelAnimationFrame(gameInterval);
+
+            updateHighScore();
+
+            finalScoreDisplay.textContent = score;
+            gameOverScreen.style.display = 'block';
+            startButton.style.display = 'none';
+        }
+
+        function spawnFruit() {
+            if (!isGameRunning) return;
+
+            const fruitType = Math.random() > 0.5 ? 'apple' : 'banana';
+            const fruit = document.createElement('div');
+            fruit.classList.add('fruit', fruitType);
+            fruit.textContent = fruitType === 'apple' ? '🍎' : '🍌';
+            
+            // Random horizontal position
+            const startX = Math.random() * (gameArea.clientWidth - 50);
+            
+            fruit.style.left = `${startX}px`;
+            fruit.style.top = '-50px'; // Start above the screen
+            
+            // Store speed data on the element
+            fruit.dataset.speed = (Math.random() * 1 + 1) * FRUIT_SPEED_MULTIPLIER * 100; 
+
+            gameArea.appendChild(fruit);
+
+            // Add click listener to smash the fruit
+            fruit.addEventListener('click', () => {
+                if (isGameRunning) {
+                    score += 10;
+                    scoreDisplay.textContent = score;
+                    fruit.remove();
+                }
+            });
+        }
+
+        function gameLoop() {
+            if (!isGameRunning) return;
+
+            const fruits = document.querySelectorAll('.fruit');
+            const gameAreaRect = gameArea.getBoundingClientRect();
+            const areaHeight = gameAreaRect.height;
+
+            fruits.forEach(fruit => {
+                let currentTop = parseFloat(fruit.style.top) || -50;
+                const speed = parseFloat(fruit.dataset.speed);
+                
+                // Move fruit down
+                currentTop += speed;
+                fruit.style.top = `${currentTop}px`;
+
+                // Check if fruit passed the bottom boundary (Game Over condition)
+                if (currentTop > areaHeight) {
+                    fruit.remove();
+                    endGame();
+                }
+            });
+
+            gameInterval = requestAnimationFrame(gameLoop);
+        }
+
+        // --- Event Listeners ---
+        startButton.addEventListener('click', startGame);
+        restartButton.addEventListener('click', startGame);
+
+        // Initial setup on load
+        setupGame();
+
+    </script>
+
+<a href="../" style="position:fixed;right:10px;bottom:10px;z-index:99999;font:600 12px system-ui;background:#120f1f;color:#fff;padding:6px 10px;border-radius:999px;text-decoration:none;opacity:.85">🐔 made by Henny AI · arcade</a>
+</body>
+</html>

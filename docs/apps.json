@@ -14,5 +14,13 @@
   "bot": "henny",
   "prompt": "a game where you tap falling chickens before they hit the ground, it gets faster",
   "date": "Dec 11, 2026"
+ },
+ {
+  "slug": "fruit-fighter-frenzy",
+  "title": "Fruit Fighter Frenzy!",
+  "kind": "game",
+  "bot": "henny",
+  "prompt": "a game where you fight bananas and apples",
+  "date": "Dec 11, 2026"
  }
 ]
