@@ -783,7 +783,8 @@ def write_page(msgs):
     out = ollama(msgs, temperature=0.4, tokens=9000, model=CODE_MODEL or MODEL)
     for _ in range(2):
         closed = re.search(r"```(?:html)?\s*\n.*?```", out, re.S | re.I) or "</html>" in out.lower()
-        if closed:
+        balanced = len(re.findall(r"<script\b", out, re.I)) <= len(re.findall(r"</script>", out, re.I))
+        if closed and balanced:
             break
         more = ollama(msgs + [{"role": "assistant", "content": out},
                               {"role": "user", "content": "You got cut off. Continue EXACTLY where you stopped. Output only the remaining code, no repeats, no explanation."}],
@@ -811,6 +812,9 @@ def finish_page(html, ask, job):
     left = page_errors(html)
     if left:
         print(f"   ⚠️ still has errors: {left}", flush=True)
+        if any("cut off" in e or "SyntaxError" in e for e in left):
+            # never post a page whose code can't even run
+            raise RuntimeError("my code kept coming out broken")
     if "</html>" not in html.lower():
         html += "\n</body>\n</html>"
     return html
@@ -839,6 +843,7 @@ def build_app(chat_guid, who, request, dry, mark=BOT_MARK, edit=None):
     kind = (edit or {}).get("kind") or ("tool" if TOOL_HINT.search(request) and not re.search(r"\bgame\b", request, re.I) else "game")
     icon = "🛠️" if kind == "tool" else "🕹️"
     job = job_start(chat_guid, kind, request, who, mark, title=(edit or {}).get("title"))
+    job["edit"] = edit
     if edit:
         job["stage"] = f"changing {edit['title']}"
         send(chat_guid, tag + f"{icon} on it! updating {edit['title']}… I'll text when the new version is up", dry)
@@ -887,7 +892,9 @@ def build_app(chat_guid, who, request, dry, mark=BOT_MARK, edit=None):
     except Exception as e:
         print(f"   ! build error: {e}", flush=True)
         job_fail(job, str(e))
-        send(chat_guid, tag + f"couldn't {'update' if edit else 'build'} that 😵 {e}\n(say \"henny try again\" to retry)", dry)
+        send(chat_guid, tag + (f"couldn't make that change without breaking it 😵 ({e}). the old version still works: {edit['url']}"
+                               "\ntry asking for a smaller change, or say \"henny try again\"" if edit else
+                               f"couldn't build that 😵 {e}\n(say \"henny try again\" to retry)"), dry)
 
 
 # ---------------------------------------------------------------- Ray ↔ Henny
@@ -1024,7 +1031,7 @@ def follow_up(chat_guid, who, question, dry, mark, tag):
             question = j["request"]
             fn = {"game": "build", "tool": "build", "song": make_song, "image": draw, "code": make_code}[j["kind"]]
             if fn == "build":
-                threading.Thread(target=build_app, args=(chat_guid, who, question, dry, j["mark"]), daemon=True).start()
+                threading.Thread(target=build_app, args=(chat_guid, who, question, dry, j["mark"], j.get("edit")), daemon=True).start()
             else:
                 threading.Thread(target=fn, args=(chat_guid, who, question, dry, j["mark"]), daemon=True).start()
             return True
