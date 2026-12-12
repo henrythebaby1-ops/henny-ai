@@ -25,7 +25,9 @@ Start a message with `/hai`, `henny` or `ai`, or just say "henny" anywhere in a 
 - `henny make a game where…` or `henny build a tool that…` (also `/game …`, `/tool …`): builds a web game or tool, tests it for bugs, posts it on the **Henny Arcade** website (this repo's `docs/` folder) and texts the link. It takes a few minutes.
 - `henny make a song about…` (also `/song …`, or "30 second" or "2 minute" in the request): Gemma writes the lyrics and ACE-Step 1.5 sings them. The MP3 is sent to the chat, and songs are saved in `~/Pictures/Henny AI/music`.
 - `henny code <what it should do>`: writes the code and sends the file. Henny doesn't run it; you compile it yourself. Files are saved in `~/Pictures/Henny AI/code`.
-- `ray <question>`, `/ray …`, or saying "ray stinger": asks **Ray Stinger ⚽**, a soccer-expert AI inspired by a friend. `ray draw …` and `ray code …` work too.
+- **Follow-ups:** `henny is it done?`, `where's the link`, `try again`, and changes to the last game like `make it harder`, `add a timer` or `it doesn't work when I tap`. Henny updates the same game page.
+- `ryan bot <anything>` or `/ryan …`: **Ryan Bot 🎮** knows nothing, argues about everything and just wants to play Roblox. It uses `ryan bot`, not plain `ryan`, so talking to a real Ryan doesn't wake it.
+- `ray <question>`, `/ray …`, or saying "ray stinger": asks **Ray Stinger ⚽**, a soccer-expert AI inspired by a friend. Ask Ray something that isn't soccer and he asks Henny in the chat. `ray draw …` and `ray code …` work too.
 - `/imagemodels`: lists drawing models and switches between them. Only you can use this.
 - `/models`: lists your AI models. `/models <number or name>` switches to one. Only you can use this.
 
@@ -66,6 +68,8 @@ Newer Ollama versions removed image generation, so Henny draws with its own copy
 - `/imagemodels 2` or `/imagemodels 3` downloads a bigger drawing model into the drawing engine.
 
 ## Henny Arcade website
+It has three tabs: **🕹️ Games & Tools**, **🎨 Pictures** (every drawing) and **🎵 Songs** (every song, with a player and lyrics). Drawings and songs are uploaded automatically after they're sent to the chat.
+
 **Play: https://henrythebaby1-ops.github.io/henny-ai/**
 
 The website is the `docs/` folder of this repo, served by GitHub Pages.

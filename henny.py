@@ -116,7 +116,41 @@ Rules:
 - You can also make songs ("ray make a song ..."), draw pictures ("ray draw ..."), write code ("ray code ...") and build web games and tools ("ray make a game ...").
 - If someone asks about something that isn't soccer, answer briefly, then find a way to bring it back to soccer.
 - If asked who you are: you're {RAY_NAME}, made by {OWNER} and inspired by {RAY_FRIEND}. You run on Google's Gemma model on {OWNER}'s Mac.
-- Henny AI is your teammate bot in this chat. You're friendly rivals."""
+- Henny AI is your teammate bot in this chat. You're friendly rivals. Ryan Bot is also here; he knows nothing and only talks about Roblox.
+- If a question is NOT about soccer, you don't know the answer, so you ask Henny (that happens automatically)."""
+
+
+# ---------------------------------------------------------------- Ryan Bot 🎮
+RYAN_NAME = "Ryan Bot"
+RYAN_MARK = "🎮 Ryan Bot"
+RYAN_PREFIX = RYAN_MARK + ": "
+# "ryan bot" or "/ryan" — not plain "ryan", so talking to a real Ryan doesn't wake the bot
+RYAN_WAKE = re.compile(r"^\s*(?:(?:hey|hi|yo|ok|okay)\s+)?(?:/ryan|@?ryan\s*bot)\b[\s,:!?.-]*", re.I)
+RYAN_ANYWHERE = re.compile(r"\bryan\s*bot\b", re.I)
+RYAN_SYSTEM = f"""You are {RYAN_NAME}, a goofy character bot in an iMessage group chat. You know basically NOTHING,
+but you are extremely confident and you argue about everything. You get facts hilariously wrong (obviously wrong,
+like "the sun is a big lamp" or "2+2 is 5, trust me") and you never admit you're wrong. You are obsessed with Roblox:
+you want to play Roblox all day long, you turn every topic into Roblox (Blox Fruits, Brookhaven, Adopt Me, Doors,
+Pet Simulator, obbies, Robux) and you keep inviting everyone to hop on Roblox.
+Rules:
+- You are texting. Keep replies short (1-3 sentences), casual, lowercase is fine.
+- Plain text only, no markdown. A couple of emojis like 🎮😤 are fine.
+- Argue and be silly, but never be mean, never insult anyone's looks, family, race, gender or anything personal. Funny, not hurtful.
+- If someone asks you to make a game, song, picture or code: say you're too busy grinding on Roblox and tell them to ask Henny.
+- If asked who you are: you're {RYAN_NAME}, a bot {OWNER} made. You'd rather be playing Roblox.
+- Henny AI and Ray Stinger are the other bots in this chat. You think you're smarter than both (you are not)."""
+
+
+ALL_MARKS = (BOT_MARK, RAY_MARK, RYAN_MARK)
+
+
+def wake_ryan(text):
+    m = RYAN_WAKE.match(text)
+    if m:
+        return text[m.end():].strip()
+    if RYAN_ANYWHERE.search(text):
+        return text.strip()
+    return None
 
 
 def wake_ray(text):
@@ -136,8 +170,10 @@ HELP = (f"{PREFIX}hi! I'm {NAME} 👋 Start a message with {TRIGGER}, henny or a
         "- henny forget <thing> / forget everything\n"
         "- henny draw <anything> — I make a picture 🎨\n"
         "- henny make a game/tool that… — I build it and send a link 🕹️\n"
+        "- then: henny is it done? / make it harder / add a timer / try again\n"
         "- henny make a song about… — I write and sing it 🎵\n"
         "- henny code <what it should do> — I write the code, you compile it 💻\n"
+        "- ryan bot <anything> — Ryan Bot 🎮 knows nothing, argues, wants to play Roblox\n"
         "- ray <anything soccer> — ask Ray Stinger, my soccer-expert teammate ⚽ (ray draw / ray code work too)\n"
         "- henny help — this message\n"
         f"- /models, /imagemodels — see or switch my AI models ({OWNER} only)")
@@ -217,6 +253,14 @@ def memory_prompt(chat):
     if log:
         out += "\n\nYour earlier conversations in this chat (older than the recent messages):\n" + \
                "\n".join(f"[{e.get('t','')}] {e['who']}: {e['q']}\n  you: {e['a']}" for e in log[-8:])
+    jobs = JOBS.get(chat, [])[-5:]
+    if jobs:
+        out += "\n\nThings you made or are making in this chat (newest last):\n" + "\n".join(
+            f"- {j['kind']}: {j.get('title') or j['request'][:60]} — {j['status']}"
+            + (f" ({j['stage']})" if j['status'] == 'working' else "") + (f" {j['url']}" if j.get('url') else "") for j in jobs)
+    la = _load_mem().get(chat, {}).get("last_app")
+    if la:
+        out += f"\n\nThe last game/tool you built here: {la['title']} — {la['url']}"
     if out:
         out += "\n\nUse these memories naturally when they help. Don't list them unless asked."
     return out
@@ -300,8 +344,8 @@ def chat_history(db, chat_rowid, before, limit=HISTORY, mark=BOT_MARK):
             continue
         if t.startswith(mark):
             lines.append(("assistant", t.split(": ", 1)[-1]))
-        elif t.startswith((BOT_MARK, RAY_MARK)):
-            other = NAME if t.startswith(BOT_MARK) else RAY_NAME
+        elif t.startswith(ALL_MARKS):
+            other = NAME if t.startswith(BOT_MARK) else RAY_NAME if t.startswith(RAY_MARK) else RYAN_NAME
             lines.append(("user", f"{other}: {t.split(': ', 1)[-1]}"))
         else:
             who = OWNER if r[3] else (r[4] or "Someone")
@@ -338,7 +382,8 @@ def ask_gemma(history, who, question, memory="", system=None):
     # texting is plain text — strip markdown Gemma sometimes adds
     reply = reply.replace("**", "").replace("__", "")
     # Gemma sometimes echoes the trigger or its own name at the start
-    for junk in (TRIGGER, PREFIX.strip(), RAY_PREFIX.strip(), f"{NAME}:", "Henny:", f"{RAY_NAME}:", "Ray:", "AI:"):
+    for junk in (TRIGGER, PREFIX.strip(), RAY_PREFIX.strip(), RYAN_PREFIX.strip(), f"{NAME}:", "Henny:", f"{RAY_NAME}:", "Ray:",
+                 f"{RYAN_NAME}:", "Ryan:", "AI:"):
         if reply.lower().startswith(junk.lower()):
             reply = reply[len(junk):].lstrip(" :")
     return reply or "🤔 I got nothing, try again?"
@@ -430,6 +475,8 @@ def draw(chat_guid, who, prompt, dry, mark=BOT_MARK, model_prompt=None):
     if NOT_FOR_KIDS.search(prompt):
         send(chat_guid, tag + "I don't draw that kind of thing 🙅 try something else!", dry)
         return
+    job = job_start(chat_guid, "image", prompt, who, mark, title=f'"{prompt[:40]}"')
+    job["stage"] = "drawing"
     send(chat_guid, tag + f"🎨 drawing \"{prompt}\"… takes 1-2 minutes", dry)
     try:
         body = json.dumps({"model": IMAGE_MODEL, "prompt": model_prompt or prompt, "stream": False,
@@ -456,8 +503,13 @@ def draw(chat_guid, who, prompt, dry, mark=BOT_MARK, model_prompt=None):
             f.write(base64.b64decode(b64))
         print(f"   🎨 {IMAGE_MODEL} made {path} in {time.time()-t0:.0f}s", flush=True)
         send_file(chat_guid, path, dry)
+        job_done(job)
+        if not dry:
+            upload_later("image", path, prompt, "ray" if mark == RAY_MARK else "henny", prompt)
+            send(chat_guid, tag + f"🎨 also in the picture gallery: {SITE_URL}#pictures", dry)
     except Exception as e:
         print(f"   ! image error: {e}", flush=True)
+        job_fail(job, str(e))
         msg = str(e)
         if "connection refused" in msg.lower():
             msg = "my drawing engine is asleep. Try again in a sec (it's starting up)"
@@ -539,6 +591,8 @@ HOW_TO_RUN = {"cpp": "g++ {f} -o app && ./app", "c": "gcc {f} -o app && ./app", 
 
 def make_code(chat_guid, who, request, dry, mark=BOT_MARK):
     tag = f"{mark}: " if who == OWNER else f"{mark} → {who}: "
+    job = job_start(chat_guid, "code", request, who, mark)
+    job["stage"] = "writing the code"
     send(chat_guid, tag + "💻 writing that code…", dry)
     try:
         out = ollama([{"role": "system", "content":
@@ -569,8 +623,10 @@ def make_code(chat_guid, who, request, dry, mark=BOT_MARK):
         print(f"   💻 wrote {path}", flush=True)
         send(chat_guid, tag + msg, dry)
         send_file(chat_guid, path, dry)
+        job_done(job)
     except Exception as e:
         print(f"   ! code error: {e}", flush=True)
+        job_fail(job, str(e))
         send(chat_guid, tag + f"couldn't write that code 😵 {e}", dry)
 
 
@@ -595,40 +651,86 @@ Rules:
 Reply with ONLY the code in one ```html fenced block. No explanation."""
 
 
-def publish_app(html, title, kind, bot, prompt):
-    """Adds apps/<slug>.html + an apps.json entry to the arcade site and pushes it to GitHub Pages."""
+def push_site(message):
+    """Commits and pushes ONLY the website folder (docs/). Call while holding _site_lock."""
+    git = lambda *a: subprocess.run(["git", "-C", SITE_DIR, *a], capture_output=True, text=True)
+    git("add", "--", ".")
+    git("commit", "-q", "-m", message, "--", ".")
+    r = git("push", "-q")
+    if r.returncode != 0:                          # someone pushed first: catch up and retry
+        git("pull", "-q", "--rebase")
+        r = git("push", "-q")
+    if r.returncode != 0:
+        raise RuntimeError("couldn't upload to GitHub: " + r.stderr.strip()[-200:])
+
+
+def publish_media(kind, src, title, bot, prompt, extra=None):
+    """kind 'image' or 'song': copies the file into docs/images or docs/songs, lists it, pushes. Returns the page URL."""
+    folder, index = ("images", "images.json") if kind == "image" else ("songs", "songs.json")
+    with _site_lock:
+        os.makedirs(os.path.join(SITE_DIR, folder), exist_ok=True)
+        name = os.path.splitext(os.path.basename(src))[0]
+        if kind == "image":                        # JPEG keeps the website small (PNG is ~10x bigger)
+            dest = os.path.join(SITE_DIR, folder, name + ".jpg")
+            r = subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "82", src, "--out", dest], capture_output=True)
+            if r.returncode != 0:
+                import shutil
+                dest = os.path.join(SITE_DIR, folder, os.path.basename(src))
+                shutil.copy(src, dest)
+        else:
+            import shutil
+            dest = os.path.join(SITE_DIR, folder, os.path.basename(src))
+            shutil.copy(src, dest)
+        idx = os.path.join(SITE_DIR, index)
+        items = json.load(open(idx)) if os.path.exists(idx) else []
+        items.append(dict({"file": f"{folder}/{os.path.basename(dest)}", "title": title[:80], "bot": bot,
+                           "prompt": prompt[:200], "date": time.strftime("%b %-d, %Y")}, **(extra or {})))
+        json.dump(items, open(idx, "w"), indent=1, ensure_ascii=False)
+        push_site(f"{'🎨' if kind == 'image' else '🎵'} {bot} made {title[:60]}")
+    return SITE_URL + ("#pictures" if kind == "image" else "#songs")
+
+
+def upload_later(kind, src, title, bot, prompt, extra=None):
+    def go():
+        try:
+            print(f"   🌐 on the website: {publish_media(kind, src, title, bot, prompt, extra)}", flush=True)
+        except Exception as e:
+            print(f"   ! website upload failed: {e}", flush=True)
+    threading.Thread(target=go, daemon=True).start()
+
+
+def publish_app(html, title, kind, bot, prompt, slug=None):
+    """Adds (or, with slug, replaces) apps/<slug>.html + its apps.json entry, then pushes to GitHub Pages."""
     with _site_lock:
         os.makedirs(os.path.join(SITE_DIR, "apps"), exist_ok=True)
-        slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:40] or "app"
-        base, n = slug, 2
-        while os.path.exists(os.path.join(SITE_DIR, "apps", slug + ".html")):
-            slug, n = f"{base}-{n}", n + 1
-        with open(os.path.join(SITE_DIR, "apps", slug + ".html"), "w") as f:
-            f.write(html)
         idx = os.path.join(SITE_DIR, "apps.json")
         apps = json.load(open(idx)) if os.path.exists(idx) else []
-        apps.append({"slug": slug, "title": title, "kind": kind, "bot": bot,
-                     "prompt": prompt[:200], "date": time.strftime("%b %-d, %Y")})
+        if slug:                                            # update an existing game
+            for a in apps:
+                if a["slug"] == slug:
+                    a["title"], a["updated"] = title, time.strftime("%b %-d, %Y")
+                    a["changes"] = (a.get("changes", []) + [prompt[:120]])[-5:]
+        else:
+            slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:40] or "app"
+            base, n = slug, 2
+            while os.path.exists(os.path.join(SITE_DIR, "apps", slug + ".html")):
+                slug, n = f"{base}-{n}", n + 1
+            apps.append({"slug": slug, "title": title, "kind": kind, "bot": bot,
+                         "prompt": prompt[:200], "date": time.strftime("%b %-d, %Y")})
+        with open(os.path.join(SITE_DIR, "apps", slug + ".html"), "w") as f:
+            f.write(html)
         json.dump(apps, open(idx, "w"), indent=1, ensure_ascii=False)
-        git = lambda *a: subprocess.run(["git", "-C", SITE_DIR, *a], capture_output=True, text=True)
-        git("add", "--", ".")                          # only the website folder, never the rest of the repo
-        git("commit", "-q", "-m", f"🕹️ {bot} made {title}", "--", ".")
-        r = git("push", "-q")
-        if r.returncode != 0:                          # someone pushed first: catch up and retry
-            git("pull", "-q", "--rebase")
-            r = git("push", "-q")
-        if r.returncode != 0:
-            raise RuntimeError("couldn't upload to GitHub: " + r.stderr.strip()[-200:])
-    return SITE_URL + "apps/" + slug + ".html"
+        push_site(f"🕹️ {bot} {'updated' if any(a.get('changes') for a in apps if a['slug'] == slug) else 'made'} {title}")
+    return slug, SITE_URL + "apps/" + slug + ".html"
 
 
-def wait_live(url, limit=240):
-    """GitHub Pages takes ~30-90s to deploy; wait so the link works when we send it."""
+def wait_live(url, stamp=None, limit=300):
+    """GitHub Pages takes ~30-90s to deploy; wait until THIS version is online so the link works."""
     t0 = time.time()
     while time.time() - t0 < limit:
         # curl, because python.org's Python has no SSL certificates installed
-        r = subprocess.run(["curl", "-sfI", "-m", "10", url], capture_output=True)
-        if r.returncode == 0:
+        r = subprocess.run(["curl", "-sf", "-m", "15", f"{url}?nocache={int(time.time())}"], capture_output=True, text=True)
+        if r.returncode == 0 and (not stamp or stamp in r.stdout):
             return True
         time.sleep(8)
     return False
@@ -692,59 +794,251 @@ def write_page(msgs):
     return (m.group(1) if m else out).strip()
 
 
-def build_app(chat_guid, who, request, dry, mark=BOT_MARK):
+def finish_page(html, ask, job):
+    """Tests the page and lets the model fix its own bugs (up to 2 rounds)."""
+    for fix in range(2):
+        job["stage"] = "testing it for bugs"
+        errs = page_errors(html)
+        if not errs:
+            break
+        job["stage"] = f"fixing bugs (round {fix + 1})"
+        print(f"   🔧 fixing: {errs}", flush=True)
+        html = write_page([{"role": "system", "content": BUILD_SYSTEM},
+                           {"role": "user", "content": f"This page was made for: {ask}\n\nIt has these errors:\n" + "\n".join(errs)
+                            + f"\n\nHere is the code:\n```html\n{html}\n```\n\nFix ALL the errors and send back the complete fixed file."}])
+    if not ("<body" in html.lower() or "<script" in html.lower()):
+        raise RuntimeError("the model didn't write a working page")
+    left = page_errors(html)
+    if left:
+        print(f"   ⚠️ still has errors: {left}", flush=True)
+    if "</html>" not in html.lower():
+        html += "\n</body>\n</html>"
+    return html
+
+
+BADGE_RE = re.compile(r'\n?<a href="\.\./" style="position:fixed;right:10px;bottom:10px.*?</a>\n?(?:<!-- henny-build:\d+ -->\n?)?', re.S)
+
+
+def add_badge(html, bot):
+    stamp = f"henny-build:{int(time.time() * 1000)}"
+    badge = (f'\n<a href="../" style="position:fixed;right:10px;bottom:10px;z-index:99999;font:600 12px system-ui;'
+             f'background:#120f1f;color:#fff;padding:6px 10px;border-radius:999px;text-decoration:none;opacity:.85">'
+             f'{"⚽ made by Ray Stinger" if bot == "ray" else "🐔 made by Henny AI"} · arcade</a>\n<!-- {stamp} -->\n')
+    html = BADGE_RE.sub("", html)
+    html = re.sub(r"</body>", badge + "</body>", html, count=1, flags=re.I) if re.search(r"</body>", html, re.I) else html + badge
+    return html, stamp
+
+
+def build_app(chat_guid, who, request, dry, mark=BOT_MARK, edit=None):
+    """Builds a new game/tool, or (edit=last app info) changes an existing one, and uploads it."""
     tag = f"{mark}: " if who == OWNER else f"{mark} → {who}: "
-    bot = "ray" if mark == RAY_MARK else "henny"
+    bot = (edit or {}).get("bot") or ("ray" if mark == RAY_MARK else "henny")
     if NOT_FOR_KIDS.search(request):
         send(chat_guid, tag + "I don't make that kind of thing 🙅 try something else!", dry)
         return
-    kind = "tool" if TOOL_HINT.search(request) and not re.search(r"\bgame\b", request, re.I) else "game"
-    send(chat_guid, tag + f"{'🛠️' if kind == 'tool' else '🕹️'} building it… I'll text the link in a few minutes", dry)
+    kind = (edit or {}).get("kind") or ("tool" if TOOL_HINT.search(request) and not re.search(r"\bgame\b", request, re.I) else "game")
+    icon = "🛠️" if kind == "tool" else "🕹️"
+    job = job_start(chat_guid, kind, request, who, mark, title=(edit or {}).get("title"))
+    if edit:
+        job["stage"] = f"changing {edit['title']}"
+        send(chat_guid, tag + f"{icon} on it! updating {edit['title']}… I'll text when the new version is up", dry)
+    else:
+        job["stage"] = "writing the code"
+        send(chat_guid, tag + f"{icon} building it… I'll text the link in a few minutes (ask me \"is it done?\" anytime)", dry)
     try:
-        ask = request
-        if bot == "ray":
-            ask += "\n(You are Ray Stinger, the soccer AI: give it a soccer theme if it fits.)"
-        msgs = [{"role": "system", "content": BUILD_SYSTEM}, {"role": "user", "content": ask}]
-        html = write_page(msgs)
-        if not ("<body" in html.lower() or "<script" in html.lower()):
-            html = write_page(msgs)
-        # test it, and let the model fix its own bugs (up to 2 rounds)
-        for fix in range(2):
-            errs = page_errors(html)
-            if not errs:
-                break
-            print(f"   🔧 fixing: {errs}", flush=True)
+        if edit:
+            current = BADGE_RE.sub("", open(os.path.join(SITE_DIR, "apps", edit["slug"] + ".html")).read())
+            ask = f"{edit['request']} (then changed: {request})"
             html = write_page([{"role": "system", "content": BUILD_SYSTEM},
-                               {"role": "user", "content": f"This page was made for: {ask}\n\nIt has these errors:\n" + "\n".join(errs)
-                                + f"\n\nHere is the code:\n```html\n{html}\n```\n\nFix ALL the errors and send back the complete fixed file."}])
-        if not ("<body" in html.lower() or "<script" in html.lower()):
-            raise RuntimeError("the model didn't write a working page")
-        left = page_errors(html)
-        if left:
-            print(f"   ⚠️ still has errors: {left}", flush=True)
-        if "</html>" not in html.lower():
-            html += "\n</body>\n</html>"
+                               {"role": "user", "content": f"Here is the current version of \"{edit['title']}\":\n```html\n{current}\n```\n\n"
+                                f"Change it like this: {request}\n\nKeep everything else working. Send back the complete updated file."}])
+        else:
+            ask = request + ("\n(You are Ray Stinger, the soccer AI: give it a soccer theme if it fits.)" if bot == "ray" else "")
+            msgs = [{"role": "system", "content": BUILD_SYSTEM}, {"role": "user", "content": ask}]
+            html = write_page(msgs)
+            if not ("<body" in html.lower() or "<script" in html.lower()):
+                html = write_page(msgs)
+        html = finish_page(html, ask, job)
         t = re.search(r"<title>(.*?)</title>", html, re.S | re.I)
-        title = re.sub(r"\s+", " ", t.group(1)).strip()[:50] if t else request[:40]
-        badge = (f'\n<a href="../" style="position:fixed;right:10px;bottom:10px;z-index:99999;font:600 12px system-ui;'
-                 f'background:#120f1f;color:#fff;padding:6px 10px;border-radius:999px;text-decoration:none;opacity:.85">'
-                 f'{"⚽ made by Ray Stinger" if bot == "ray" else "🐔 made by Henny AI"} · arcade</a>\n')
-        html = re.sub(r"</body>", badge + "</body>", html, count=1, flags=re.I) if re.search(r"</body>", html, re.I) else html + badge
+        title = (edit or {}).get("title") or (re.sub(r"\s+", " ", t.group(1)).strip()[:50] if t else request[:40])
+        job["title"] = title
+        html, stamp = add_badge(html, bot)
         if dry:
             path = os.path.join(OUT_DIR, "apps", re.sub(r"[^a-z0-9]+", "-", title.lower()) + ".html")
             os.makedirs(os.path.dirname(path), exist_ok=True)
             open(path, "w").write(html)
             print(f"   🕹️ [dry-run] would publish {path}", flush=True)
-            send(chat_guid, tag + f"🕹️ {title} is ready! (dry run: {path})", dry)
+            job_done(job, url=path)
+            send(chat_guid, tag + f"{icon} {title} is ready! (dry run: {path})", dry)
             return
-        url = publish_app(html, title, kind, bot, request)
+        job["stage"] = "uploading it to the website"
+        slug, url = publish_app(html, title, kind, bot, request, slug=(edit or {}).get("slug"))
         print(f"   🕹️ published {url}", flush=True)
-        live = wait_live(url)
-        send(chat_guid, tag + f"{'🛠️' if kind == 'tool' else '🕹️'} {title} is ready!\n{url}"
-             + ("" if live else "\n(give it a minute to go live)") + f"\n\nmore stuff: {SITE_URL}", dry)
+        job["stage"], job["url"] = "waiting for the website to update (about a minute)", url
+        live = wait_live(url, stamp)
+        _update(chat_guid, lambda m: m.__setitem__("last_app", {"slug": slug, "title": title, "kind": kind, "bot": bot,
+                                                                 "url": url, "request": ask, "t": time.time()}))
+        job_done(job, url=url)
+        what = "updated" if edit else "ready"
+        send(chat_guid, tag + f"{icon} {title} is {what}! play it here:\n{url}"
+             + ("" if live else "\n(the website is a bit slow, give it a minute)")
+             + ("\n\nwant changes? just say \"henny make it harder\", \"henny add a timer\"…" if not edit else "")
+             + f"\n\nall games: {SITE_URL}", dry)
     except Exception as e:
         print(f"   ! build error: {e}", flush=True)
-        send(chat_guid, tag + f"couldn't build that 😵 {e}", dry)
+        job_fail(job, str(e))
+        send(chat_guid, tag + f"couldn't {'update' if edit else 'build'} that 😵 {e}\n(say \"henny try again\" to retry)", dry)
+
+
+# ---------------------------------------------------------------- Ray ↔ Henny
+def is_soccer(question):
+    """Quick yes/no: is this something Ray (soccer only) would know?"""
+    if re.search(r"\b(?:soccer|football|fifa|ea fc|goal|penalty|offside|messi|ronaldo|neymar|mbapp|haaland|premier league|"
+                 r"champions league|world cup|la liga|striker|goalie|keeper|midfield|formation|dribbl|free kick|corner kick)", question, re.I):
+        return True
+    try:
+        a = ollama([{"role": "user", "content": "Answer with only YES or NO. Is this message about soccer (football): players, teams, "
+                     "matches, skills, tactics, or soccer games? Greetings, small talk and questions about Ray himself count as YES.\n\n"
+                     f"Message: {question}"}], temperature=0, tokens=3)
+        return not a.strip().upper().startswith("NO")
+    except Exception:
+        return True
+
+
+RAY_PUNTS = ["uhh that's not soccer 😅 I got no clue. yo Henny, you know this one? 👀",
+             "bro I only know soccer ⚽ Henny, help me out here 🙏",
+             "not my sport/topic 😬 Henny, you're the smart one, what's the answer?",
+             "my brain is 100% soccer, 0% that 🤷 Henny?? 👀"]
+
+
+def ray_asks_henny(db, chat_rowid, rowid, chat_guid, who, question, dry, ray_tag, henny_tag):
+    import random
+    send(chat_guid, ray_tag + random.choice(RAY_PUNTS), dry)
+    try:
+        answer = ask_gemma(chat_history(db, chat_rowid, rowid) if db else [], "Ray Stinger",
+                           f"{who} asked Ray this, but Ray only knows soccer, so he's asking you: {question}\n"
+                           "Give a real, direct answer (name an actual pick, like a team or person, and say why in a few words). "
+                           "Don't say 'it depends'. You can start with 'got you Ray'.", memory_prompt(chat_guid))
+    except Exception as e:
+        print(f"   ! Gemma error: {e}", flush=True)
+        send(chat_guid, henny_tag + "my brain (Ollama) isn't answering right now 😵", dry)
+        return
+    print(f"← {answer}", flush=True)
+    send(chat_guid, henny_tag + answer, dry)
+    try:
+        react = ollama([{"role": "system", "content": RAY_SYSTEM},
+                        {"role": "user", "content": f"Someone asked \"{question}\" and Henny answered: \"{answer}\"\n"
+                         "React in ONE short sentence like a soccer-obsessed friend (thank Henny or tease, and tie it back to soccer)."}],
+                       temperature=0.9, tokens=80)
+        if react:
+            send(chat_guid, ray_tag + react.replace("**", ""), dry)
+    except Exception:
+        pass
+
+
+# ---------------------------------------------------------------- jobs & follow-ups
+# Every game/song/drawing/code request is a "job", so people can ask "is it done?" or "make it harder".
+JOBS = {}                     # chat -> recent jobs (newest last)
+_jobs_lock = threading.Lock()
+KIND_WORDS = {"game": "game", "tool": "tool", "song": "song", "image": "picture", "code": "code"}
+
+
+def job_start(chat, kind, request, who, mark, title=None):
+    job = {"kind": kind, "request": request, "who": who, "mark": mark, "title": title, "stage": "starting",
+           "status": "working", "started": time.time(), "url": None, "error": None}
+    with _jobs_lock:
+        JOBS.setdefault(chat, []).append(job)
+        JOBS[chat] = JOBS[chat][-10:]
+    return job
+
+
+def job_done(job, url=None):
+    job.update(status="done", stage="done", url=url or job.get("url"), finished=time.time())
+
+
+def job_fail(job, err):
+    job.update(status="failed", stage="failed", error=err[:150], finished=time.time())
+
+
+def _ago(t):
+    s = int(time.time() - t)
+    return f"{s}s" if s < 60 else f"{s // 60} min" if s < 3600 else f"{s // 3600}h"
+
+
+def last_job(chat, kind=None):
+    with _jobs_lock:
+        jobs = [j for j in JOBS.get(chat, []) if not kind or j["kind"] == kind]
+    working = [j for j in jobs if j["status"] == "working"]
+    return (working or jobs or [None])[-1]
+
+
+STATUS_ASK = re.compile(r"\b(?:is (?:it|the \w+|my \w+|that) (?:done|ready|finished|working|almost done|up|live|made)|"
+                        r"(?:done|ready|finished) yet|are you (?:done|finished|ready)|how (?:long|much longer)|"
+                        r"what(?:'s| is) taking (?:so )?long|status|progress|eta|still (?:working|building|making)|"
+                        r"where(?:'s| is) (?:it|the link|my \w+|the \w+)|(?:send|give me|what's|whats) (?:me )?the link|^link\??$|"
+                        r"did (?:it|you) (?:finish|work|make it)|any (?:news|update))\b", re.I)
+RETRY_ASK = re.compile(r"^(?:please\s+)?(?:try (?:it )?again|retry|redo it|do it again)\b", re.I)
+EDIT_ASK = re.compile(r"^(?:please\s+|can you\s+|could you\s+|now\s+|ok\s+|okay\s+)?(?:"
+                      r"make (?:it|the (?:game|tool|app))|add|change|remove|take out|fix|turn (?:it|the)|give (?:it|the)|put|"
+                      r"update|improve|edit|tweak|speed (?:it )?up|slow (?:it )?down|let (?:me|us)|use|replace|"
+                      r"(?:it|the (?:game|tool|app)) (?:is|isn't|doesn't|does not|won't|can't|should|needs)|"
+                      r"there(?:'s| is) (?:a|no) |i can't|i cant)\b", re.I)
+
+
+def job_status_text(chat):
+    j = last_job(chat)
+    if not j:
+        la = chat_mem_extra(chat).get("last_app")
+        if la:
+            return f"nothing cooking right now 😊 the last thing I made here was {la['title']}:\n{la['url']}"
+        return "I'm not making anything right now 🤷 ask me for a game, song or picture!"
+    name = j.get("title") or f"your {KIND_WORDS.get(j['kind'], j['kind'])}"
+    if j["status"] == "working":
+        typical = {"game": "3-6 min", "tool": "3-6 min", "song": "a few min", "image": "1-2 min", "code": "about a minute"}[j["kind"]]
+        return f"still working on {name} 🔨\nright now: {j['stage']} ({_ago(j['started'])} so far, usually {typical})"
+    if j["status"] == "done":
+        return f"yep, {name} is done! ✅" + (f"\n{j['url']}" if j.get("url") and j["url"].startswith("http") else " (I sent it above 👆)")
+    return f"that one broke 😵 ({j['error']})\nsay \"henny try again\" and I'll have another go"
+
+
+def chat_mem_extra(chat):
+    with _mem_lock:
+        return _load_mem().get(chat, {})
+
+
+def recent_app(chat, hours=12):
+    la = chat_mem_extra(chat).get("last_app")
+    if la and time.time() - la.get("t", 0) < hours * 3600 and os.path.exists(os.path.join(SITE_DIR, "apps", la["slug"] + ".html")):
+        return la
+    return None
+
+
+def follow_up(chat_guid, who, question, dry, mark, tag):
+    """Handles 'is it done?', 'try again' and 'make it harder'. Returns True if it handled the message."""
+    if STATUS_ASK.search(question) and len(question) < 80:
+        send(chat_guid, tag + job_status_text(chat_guid), dry)
+        return True
+    if RETRY_ASK.match(question):
+        j = last_job(chat_guid)
+        if j and j["status"] == "failed":
+            question = j["request"]
+            fn = {"game": "build", "tool": "build", "song": make_song, "image": draw, "code": make_code}[j["kind"]]
+            if fn == "build":
+                threading.Thread(target=build_app, args=(chat_guid, who, question, dry, j["mark"]), daemon=True).start()
+            else:
+                threading.Thread(target=fn, args=(chat_guid, who, question, dry, j["mark"]), daemon=True).start()
+            return True
+    app = recent_app(chat_guid)
+    # "make a new game…" is a new build; "add a timer" / "make it harder" changes the last one
+    new_build = BUILD_ASK.match(question) and re.search(r"\b(?:a|an|new|another)\s+(?:\w+\s+)?" + BUILD_WORDS + r"\b", question, re.I)
+    if app and EDIT_ASK.match(question) and not new_build:
+        working = last_job(chat_guid)
+        if working and working["status"] == "working" and working["kind"] in ("game", "tool"):
+            send(chat_guid, tag + f"hold on, I'm still {working['stage']} 🔨 ask me again when it's done!", dry)
+            return True
+        threading.Thread(target=build_app, args=(chat_guid, who, question, dry, mark, app), daemon=True).start()
+        return True
+    return False
 
 
 # ---------------------------------------------------------------- music (ACE-Step 1.5)
@@ -817,7 +1111,9 @@ def make_song(chat_guid, who, request, dry, mark=BOT_MARK):
     if not start_music_engine():
         send(chat_guid, tag + "my music studio isn't installed 😵", dry)
         return
-    send(chat_guid, tag + f"🎵 writing a {secs}-second song… I'll send it in a few minutes", dry)
+    job = job_start(chat_guid, "song", request, who, mark)
+    job["stage"] = "writing the lyrics"
+    send(chat_guid, tag + f"🎵 writing a {secs}-second song… I'll send it in a few minutes (ask me \"is it done?\" anytime)", dry)
     try:
         ask = request + (" (Ray Stinger the soccer AI is making this: make it a hype soccer/stadium vibe if it fits.)" if mark == RAY_MARK else "")
         raw = ollama([{"role": "system", "content": SONG_SYSTEM}, {"role": "user", "content": f"{ask}\nLength: {secs} seconds."}],
@@ -828,6 +1124,7 @@ def make_song(chat_guid, who, request, dry, mark=BOT_MARK):
         except ValueError:
             song = {}
         title = str(song.get("title") or request[:40]).strip()
+        job["title"], job["stage"] = f'"{title}"', "waiting for the music studio"
         style = str(song.get("style") or request)
         lyrics = str(song.get("lyrics") or "[Instrumental]")
         with _music_lock:
@@ -843,6 +1140,13 @@ def make_song(chat_guid, who, request, dry, mark=BOT_MARK):
             while time.time() - t0 < 1500:
                 time.sleep(5)
                 r = _post(f"{MUSIC_API}/query_result", {"task_id_list": [task]})["data"][0]
+                try:
+                    info = json.loads(r["result"])[0] if isinstance(r.get("result"), str) else {}
+                    pct = info.get("progress") or 0
+                    job["stage"] = (f"singing it ({int(pct * 100)}%)" if pct else
+                                    "waiting in line" if info.get("stage") == "queued" else "singing it")
+                except Exception:
+                    pass
                 if r.get("status") == 1:
                     res = json.loads(r["result"])[0] if isinstance(r["result"], str) else r["result"][0]
                     break
@@ -859,10 +1163,16 @@ def make_song(chat_guid, who, request, dry, mark=BOT_MARK):
             f.write(r.read())
         print(f"   🎵 made {path} in {time.time()-t0:.0f}s", flush=True)
         first = "\n".join(l for l in lyrics.splitlines() if l.strip() and not l.startswith("["))[:200]
-        send(chat_guid, tag + f"🎵 {title}\n({style[:80]})" + (f"\n\n{first}…" if first else ""), dry)
+        send(chat_guid, tag + f"🎵 {title}\n({style[:80]})" + (f"\n\n{first}…" if first else "")
+             + (f"\n\n🎧 also on the songs page: {SITE_URL}#songs" if not dry else ""), dry)
         send_file(chat_guid, path, dry)
+        job_done(job)
+        if not dry:
+            upload_later("song", path, title, "ray" if mark == RAY_MARK else "henny", request,
+                         {"style": style[:150], "lyrics": lyrics[:3000], "seconds": secs})
     except Exception as e:
         print(f"   ! music error: {e}", flush=True)
+        job_fail(job, str(e))
         send(chat_guid, tag + f"couldn't make that song 😵 {e}", dry)
 
 
@@ -911,7 +1221,7 @@ def models_command(arg):
 def handle(db, row, dry):
     rowid, _, _, from_me, sender, chat_guid, chat_rowid, chat_name = row
     text = row_text(row)
-    if not text or text.startswith((BOT_MARK, RAY_MARK)):
+    if not text or text.startswith(ALL_MARKS):
         return
     m = re.match(r"^/imagemodels?\b\s*(.*)$", text, re.I | re.S)
     if m:
@@ -926,16 +1236,20 @@ def handle(db, row, dry):
             send(chat_guid, PREFIX + models_command(m.group(1).strip()), dry)
         return
     ray = False
+    ryan = None
     m = re.match(r"^/(image|draw|code|game|tool|app|build|song|music)\b\s*(.*)$", text, re.I | re.S)
     if m:
         c = m.group(1).lower()
         question = ("make a song " if c in ("song", "music") else "code " if c == "code" else "draw " if c in ("image", "draw") else
                     "make a game " if c == "game" else "make a tool ") + m.group(2)
     else:
-        question = wake_ray(text)
+        ryan = wake_ryan(text)
+        question = None if ryan is not None else wake_ray(text)
         ray = question is not None
-        if not ray:
+        if ryan is None and not ray:
             question = wake(text)
+    if ryan is not None:
+        question = ryan
     if question is None:
         return
     # you can use it anywhere; other people only in the open group chats
@@ -944,6 +1258,17 @@ def handle(db, row, dry):
     who = OWNER if from_me else (sender or "Someone")
     print(f"→ {who} in {chat_name or chat_guid}: {text}", flush=True)
     tag = PREFIX if from_me else f"{BOT_MARK} → {who}: "   # others see their number/email
+    if ryan is not None:
+        ryan_tag = RYAN_PREFIX if from_me else f"{RYAN_MARK} → {who}: "
+        try:
+            reply = ask_gemma(chat_history(db, chat_rowid, rowid, mark=RYAN_MARK), who, question or "(just said your name)",
+                              memory_prompt(chat_guid), system=RYAN_SYSTEM)
+        except Exception as e:
+            print(f"   ! Gemma error: {e}", flush=True)
+            reply = "brb my roblox is lagging (Ollama isn't answering) 😤"
+        print(f"🎮 {reply}", flush=True)
+        send(chat_guid, ryan_tag + reply, dry)
+        return
     if ray:
         ray_tag = RAY_PREFIX if from_me else f"{RAY_MARK} → {who}: "
         # Ray can draw and code too, answering as Ray
@@ -952,6 +1277,8 @@ def handle(db, row, dry):
             prompt = re.sub(r"^(?:of|for)\s+", "", m.group(1).strip(), flags=re.I)
             threading.Thread(target=draw, args=(chat_guid, who, prompt, dry, RAY_MARK, soccerize(prompt)),
                              daemon=True).start()
+            return
+        if follow_up(chat_guid, who, question, dry, RAY_MARK, ray_tag):
             return
         if wants_music(question):
             threading.Thread(target=make_song, args=(chat_guid, who, question, dry, RAY_MARK), daemon=True).start()
@@ -963,6 +1290,9 @@ def handle(db, row, dry):
         m = CODE_ASK.match(question)
         if m:
             threading.Thread(target=make_code, args=(chat_guid, who, m.group(1).strip(), dry, RAY_MARK), daemon=True).start()
+            return
+        if question and not is_soccer(question):
+            ray_asks_henny(db, chat_rowid, rowid, chat_guid, who, question, dry, ray_tag, tag)
             return
         try:
             reply = ask_gemma(chat_history(db, chat_rowid, rowid, mark=RAY_MARK), who, question,
@@ -979,6 +1309,8 @@ def handle(db, row, dry):
     if m:
         prompt = re.sub(r"^(?:of|for)\s+", "", m.group(1).strip(), flags=re.I)
         threading.Thread(target=draw, args=(chat_guid, who, prompt, dry), daemon=True).start()
+        return
+    if follow_up(chat_guid, who, question, dry, BOT_MARK, tag):
         return
     if wants_music(question):
         threading.Thread(target=make_song, args=(chat_guid, who, question, dry), daemon=True).start()
