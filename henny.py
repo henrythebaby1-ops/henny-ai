@@ -84,6 +84,7 @@ def save_setting(key, value):
         print(f"   (couldn't save {key}: {e})", flush=True)
 ALWAYS = _cfg.get("always_remember", [])
 OPEN_GROUPS = [g.strip().lower() for g in _cfg.get("open_group_chats", [])]
+EVERYONE = bool(_cfg.get("everyone_everywhere", False))   # true = anyone can use Henny in any chat
 
 SYSTEM = f"""You are {NAME}, a friendly, funny AI assistant that lives inside iMessage chats.
 People summon you by starting a message with {TRIGGER}, "henny" or "ai", or by saying "henny".
@@ -1001,7 +1002,7 @@ def job_status_text(chat):
         return "I'm not making anything right now 🤷 ask me for a game, song or picture!"
     name = j.get("title") or f"your {KIND_WORDS.get(j['kind'], j['kind'])}"
     if j["status"] == "working":
-        typical = {"game": "3-6 min", "tool": "3-6 min", "song": "a few min", "image": "1-2 min", "code": "about a minute"}[j["kind"]]
+        typical = {"game": "3-6 min", "tool": "3-6 min", "song": "3-5 min", "image": "1-2 min", "code": "about a minute"}[j["kind"]]
         return f"still working on {name} 🔨\nright now: {j['stage']} ({_ago(j['started'])} so far, usually {typical})"
     if j["status"] == "done":
         return f"yep, {name} is done! ✅" + (f"\n{j['url']}" if j.get("url") and j["url"].startswith("http") else " (I sent it above 👆)")
@@ -1142,7 +1143,7 @@ def make_song(chat_guid, who, request, dry, mark=BOT_MARK):
                 except Exception:
                     time.sleep(5)
             task = _post(f"{MUSIC_API}/release_task", {"prompt": style, "lyrics": lyrics, "audio_duration": secs,
-                                                       "thinking": True, "batch_size": 1, "audio_format": "mp3"})["data"]["task_id"]
+                                                       "thinking": True, "batch_size": 1, "audio_format": "wav"})["data"]["task_id"]
             t0, res = time.time(), None
             while time.time() - t0 < 1500:
                 time.sleep(5)
@@ -1161,13 +1162,22 @@ def make_song(chat_guid, who, request, dry, mark=BOT_MARK):
                     raise RuntimeError(str(r.get("result") or r.get("error") or "music engine failed")[:200])
             if not res:
                 raise RuntimeError("the song took too long")
+        if not res.get("file"):
+            raise RuntimeError("the music engine finished but didn't save the song")
         url = res["file"] if res["file"].startswith("http") else MUSIC_API + res["file"]
         folder = os.path.join(OUT_DIR, "music")
         os.makedirs(folder, exist_ok=True)
         slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:40] or "song"
-        path = os.path.join(folder, f"{time.strftime('%Y%m%d-%H%M%S')}-{slug}.mp3")
-        with urllib.request.urlopen(url, timeout=120) as r, open(path, "wb") as f:
+        base = os.path.join(folder, f"{time.strftime('%Y%m%d-%H%M%S')}-{slug}")
+        with urllib.request.urlopen(url, timeout=120) as r, open(base + ".wav", "wb") as f:
             f.write(r.read())
+        # WAV is huge; macOS's built-in afconvert makes a small M4A that plays in iMessage and browsers
+        path = base + ".m4a"
+        if subprocess.run(["afconvert", "-f", "m4af", "-d", "aac", "-b", "192000", base + ".wav", path],
+                          capture_output=True).returncode == 0:
+            os.remove(base + ".wav")
+        else:
+            path = base + ".wav"
         print(f"   🎵 made {path} in {time.time()-t0:.0f}s", flush=True)
         first = "\n".join(l for l in lyrics.splitlines() if l.strip() and not l.startswith("["))[:200]
         send(chat_guid, tag + f"🎵 {title}\n({style[:80]})" + (f"\n\n{first}…" if first else "")
@@ -1260,7 +1270,7 @@ def handle(db, row, dry):
     if question is None:
         return
     # you can use it anywhere; other people only in the open group chats
-    if not from_me and chat_name.strip().lower() not in OPEN_GROUPS:
+    if not from_me and not EVERYONE and chat_name.strip().lower() not in OPEN_GROUPS:
         return
     who = OWNER if from_me else (sender or "Someone")
     print(f"→ {who} in {chat_name or chat_guid}: {text}", flush=True)
@@ -1405,7 +1415,8 @@ def main():
     start_image_engine()
     threading.Thread(target=start_music_engine, daemon=True).start()
     print(f"🐔 {NAME} is listening on your Messages account (model: {MODEL}).")
-    print(f"   You: '{TRIGGER}', 'henny', 'ai' work in any chat. Everyone: only in {', '.join(OPEN_GROUPS)}.\n", flush=True)
+    print(f"   You: '{TRIGGER}', 'henny', 'ai' work in any chat. Everyone: "
+          + ("in every chat" if EVERYONE else f"only in {', '.join(OPEN_GROUPS)}") + ".\n", flush=True)
     while True:
         try:
             for row in new_messages(db, last):

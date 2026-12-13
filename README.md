@@ -14,7 +14,7 @@ An iMessage AI (like olly.bot) that runs on **your own Messages account** and an
 - **You:** in any chat, including group chats and DMs.
 - **Everyone else:** only in the group chats listed under `open_group_chats` in `settings.json`.
 
-To change which group chats are open to everyone, edit `settings.json`.
+Set `"everyone_everywhere": true` in `settings.json` to let anyone use Henny, Ray and Ryan Bot in every chat (`/models` and `/imagemodels` stay owner-only). To change which group chats are open to everyone, edit `settings.json`.
 
 ## Talking to Henny
 Start a message with `/hai`, `henny` or `ai`, or just say "henny" anywhere in a message.
