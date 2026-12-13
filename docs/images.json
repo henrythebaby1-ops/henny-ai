@@ -19,5 +19,12 @@
   "bot": "henny",
   "prompt": "a chicken",
   "date": "Dec 11, 2026"
+ },
+ {
+  "file": "images/20261212-184828-a-duck.jpg",
+  "title": "a duck",
+  "bot": "henny",
+  "prompt": "a duck",
+  "date": "Dec 12, 2026"
  }
 ]
