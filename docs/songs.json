@@ -1,1 +1,12 @@
-[]
+[
+ {
+  "file": "songs/20261212-201706-clucky-the-goal-scorer.m4a",
+  "title": "Clucky the Goal Scorer",
+  "bot": "henny",
+  "prompt": "a 20 second song about a chicken who plays soccer",
+  "date": "Dec 12, 2026",
+  "style": "Upbeat Pop, Happy, Ukulele, Drums, Child Vocals, Fast",
+  "lyrics": "Clucky the chicken, so quick and so grand,\nRuns on the field with a ball in his hand.\nHe winks at the goal with a flap of his wing,\nThe best soccer star that the crowd will all sing!\nKick it! Run it!",
+  "seconds": 20
+ }
+]
