@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monster Dash 💩🏃</title>
+    <style>
+        body {
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            background-color: #f0f8ff;
+            color: #333;
+            text-align: center;
+            padding: 10px;
+            overflow-x: hidden;
+        }
+        #game-container {
+            max-width: 600px;
+            margin: 20px auto;
+            background-color: #ffffff;
+            border: 8px solid #ff69b4;
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        h1 {
+            color: #ff4500;
+            font-size: 2.2em;
+            margin-bottom: 10px;
+        }
+        p.instructions {
+            color: #555;
+            margin-bottom: 20px;
+            font-size: 1.1em;
+        }
+        #game-area {
+            width: 100%;
+            height: 300px;
+            background-color: #e0ffff;
+            border: 3px dashed #3cb371;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+        .character {
+            position: absolute;
+            bottom: 10px;
+            font-size: 30px;
+            transition: left 0.1s linear;
+            user-select: none;
+        }
+        #player {
+            left: 20px;
+            bottom: 10px;
+            /* Player: You (💩) */
+        }
+        #ray-stringer {
+            left: 150px;
+            bottom: 10px;
+            /* Ray Stringer: (💩) */
+        }
+        .monster {
+            position: absolute;
+            bottom: 10px;
+            font-size: 40px;
+            transition: left 0.1s linear;
+        }
+        #score-board {
+            font-size: 1.4em;
+            margin-bottom: 15px;
+            color: #4682b4;
+        }
+        .controls button {
+            padding: 12px 25px;
+            font-size: 1.2em;
+            margin: 5px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            font-weight: bold;
+        }
+        #move-left { background-color: #90ee90; }
+        #move-right { background-color: #ffa07a; }
+        #restart-btn { background-color: #ff6347; color: white; }
+        #game-over-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5em;
+            border-radius: 10px;
+        }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <h1>💩 Monster Dash! 🏃</h1>
+        <p class="instructions">Help You and Ray Stringer escape the hungry Monster! Tap/Click to move left or right.</p>
+
+        <div id="score-board">Score: <span id="score">0</span> | High Score: <span id="high-score">0</span></div>
+
+        <div id="game-area">
+            <div id="player" class="character">💩</div>
+            <div id="ray-stringer" class="character">💩</div>
+            <div id="monster" class="monster">👹</div>
+
+            <div id="game-over-screen">
+                <h2>GAME OVER! 😱</h2>
+                <p id="final-score"></p>
+                <button id="restart-btn">Try Again! 🔄</button>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button id="move-left">⬅️ Left</button>
+            <button id="move-right">Right ➡️</button>
+        </div>
+    </div>
+
+    <script>
+        const gameArea = document.getElementById('game-area');
+        const player = document.getElementById('player');
+        const rayStringer = document.getElementById('ray-stringer');
+        const monster = document.getElementById('monster');
+        const scoreDisplay = document.getElementById('score');
+        const highScoreDisplay = document.getElementById('high-score');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const finalScoreDisplay = document.getElementById('final-score');
+        const restartButton = document.getElementById('restart-btn');
+
+        let score = 0;
+        let highScore = parseInt(localStorage.getItem('monsterDashHighScore')) || 0;
+        let gameLoopInterval;
+        let monsterSpeed = 5;
+        const gameWidth = gameArea.clientWidth;
+        const characterWidth = 40; // Approximate width for collision
+        let isGameOver = false;
+
+        // Initialize High Score
+        highScoreDisplay.textContent = highScore;
+
+        function updateScore(points) {
+            score += points;
+            scoreDisplay.textContent = score;
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('monsterDashHighScore', highScore);
+                highScoreDisplay.textContent = highScore;
+            }
+        }
+
+        function resetGame() {
+            score = 0;
+            monsterSpeed = 5;
+            isGameOver = false;
+            gameOverScreen.style.display = 'none';
+            scoreDisplay.textContent = 0;
+            
+            // Reset positions (simplified for this short version)
+            player.style.left = '20px';
+            rayStringer.style.left = '150px';
+            monster.style.left = gameWidth + 'px'; // Start off screen right
+            
+            // Restart loop
+            if (gameLoopInterval) clearInterval(gameLoopInterval);
+            gameLoopInterval = setInterval(gameTick, 20);
+        }
+
+        function checkCollision() {
+            const pRect = player.getBoundingClientRect();
+            const rRect = rayStringer.getBoundingClientRect();
+            const mRect = monster.getBoundingClientRect();
+            const areaRect = gameArea.getBoundingClientRect();
+
+            // Normalize coordinates relative to gameArea
+            const pLeft = pRect.left - areaRect.left;
+            const pRight = pRect.right - areaRect.left;
+            const pTop = pRect.top - areaRect.top;
+            const pBottom = pRect.bottom - areaRect.top;
+
+            const rLeft = rRect.left - areaRect.left;
+            const rRight = rRect.right - areaRect.left;
+            const rTop = rRect.top - areaRect.top;
+            const rBottom = rRect.bottom - areaRect.top;
+
+            const mLeft = mRect.left - areaRect.left;
+            const mRight = mRect.right - areaRect.left;
+            const mTop = mRect.top - areaRect.top;
+            const mBottom = mRect.bottom - areaRect.top;
+
+            // Simple AABB collision check (checking if any part overlaps)
+            const collisionPlayer = (pLeft < mRight && pRight > mLeft && pBottom > mTop && pTop < mBottom);
+            const collisionRay = (rLeft < mRight && rRight > mLeft && rBottom > mTop && rTop < mBottom);
+
+            return collisionPlayer || collisionRay;
+        }
+
+        function gameTick() {
+            if (isGameOver) return;
+
+            // 1. Move Monster
+            let currentMonsterLeft = parseFloat(monster.style.left);
+            currentMonsterLeft -= monsterSpeed;
+            monster.style.left = currentMonsterLeft + 'px';
+
+            // 2. Check Win/Loss Conditions
+            if (currentMonsterLeft < -50) {
+                // Monster passed! Score points and reset monster position
+                updateScore(10);
+                monster.style.left = gameWidth + 'px';
+                monsterSpeed += 0.1; // Speed up slightly
+            } else if (checkCollision()) {
+                isGameOver = true;
+                clearInterval(gameLoopInterval);
+                finalScoreDisplay.textContent = `You survived for a score of ${score}!`;
+                gameOverScreen.style.display = 'flex';
+                return;
+            }
+        }
+
+        // Movement Handlers
+        function moveCharacter(direction) {
+            if (isGameOver) return;
+            
+            let currentLeft = parseFloat(player.style.left);
+            let newLeft = currentLeft + (direction === 'left' ? -25 : 25);
+            
+            // Keep within bounds
+            newLeft = Math.max(0, Math.min(newLeft, gameWidth - characterWidth));
+            player.style.left = newLeft + 'px';
+        }
+
+        function moveRayStringer(direction) {
+            if (isGameOver) return;
+            
+            let currentLeft = parseFloat(rayStringer.style.left);
+            let newLeft = currentLeft + (direction === 'left' ? -25 : 25);
+            
+            // Keep within bounds
+            newLeft = Math.max(0, Math.min(newLeft, gameWidth - characterWidth));
+            rayStringer.style.left = newLeft + 'px';
+        }
+
+        // Event Listeners
+        document.getElementById('move-left').addEventListener('click', () => moveCharacter('left'));
+        document.getElementById('move-right').addEventListener('click', () => moveCharacter('right'));
+        
+        // For Ray Stringer, we'll map controls to the player for simplicity in this short build, 
+        // or we can make them move independently based on which button is pressed.
+        // Let's make the buttons control the player (You) and keyboard control Ray Stringer.
+
+        document.addEventListener('keydown', (e) => {
+            if (isGameOver) return;
+            if (e.key === 'ArrowLeft' || e.key === 'a') {
+                moveCharacter('left');
+            } else if (e.key === 'ArrowRight' || e.key === 'd') {
+                moveCharacter('right');
+            } else if (e.key === 'ArrowUp' || e.key === 'w') {
+                // Maybe jump? No, just run. Let's use Q/E for Ray Stringer movement if needed.
+            }
+        });
+        
+        // Let's map Q/E to Ray Stringer movement for keyboard control
+        document.addEventListener('keydown', (e) => {
+            if (isGameOver) return;
+            if (e.key === 'q' || e.key === 'Q') {
+                moveRayStringer('left');
+            } else if (e.key === 'e' || e.key === 'E') {
+                moveRayStringer('right');
+            }
+        });
+
+
+        restartButton.addEventListener('click', resetGame);
+
+        // Start the game on load
+        resetGame();
+    </script>
+
+<a href="../" style="position:fixed;right:10px;bottom:10px;z-index:99999;font:600 12px system-ui;background:#120f1f;color:#fff;padding:6px 10px;border-radius:999px;text-decoration:none;opacity:.85">🐔 made by Henny AI · arcade</a>
+<!-- henny-build:1797220507782 -->
+</body>
+</html>

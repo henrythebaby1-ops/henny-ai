@@ -22,5 +22,13 @@
   "bot": "henny",
   "prompt": "a game where you fight bananas and apples",
   "date": "Dec 11, 2026"
+ },
+ {
+  "slug": "monster-dash",
+  "title": "Monster Dash 💩🏃",
+  "kind": "game",
+  "bot": "henny",
+  "prompt": "a game where you and ray stringer poop together but a monster chases you guys and you guys have to run",
+  "date": "Dec 13, 2026"
  }
 ]
